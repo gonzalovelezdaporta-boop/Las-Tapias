@@ -1,0 +1,1679 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Tila Henen",
+        "category": "GASTRONÓMICOS",
+        "description": "",
+        "source_style": "#icon-1577-E65100-nodesc",
+        "source": "TURISMO_LAS_TAPIAS_DEPURADO.kmz"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -65.1096503,
+          -31.9172841
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Parrilla la criolla🔥",
+        "category": "GASTRONÓMICOS",
+        "description": "",
+        "source_style": "#icon-1577-E65100-nodesc",
+        "source": "TURISMO_LAS_TAPIAS_DEPURADO.kmz"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -65.1113293,
+          -31.9582216
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Optimeals Alimentos Reales | San Javier",
+        "category": "GASTRONÓMICOS",
+        "description": "",
+        "source_style": "#icon-1577-E65100-nodesc",
+        "source": "TURISMO_LAS_TAPIAS_DEPURADO.kmz"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -65.083443,
+          -31.980139
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Truchas Boca del Río",
+        "category": "GASTRONÓMICOS",
+        "description": "",
+        "source_style": "#icon-1577-E65100-nodesc",
+        "source": "TURISMO_LAS_TAPIAS_DEPURADO.kmz"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -65.1135845,
+          -31.9130216
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Camping Boca del Río",
+        "category": "NATURALEZA",
+        "description": "",
+        "source_style": "#icon-1765-7CB342-nodesc",
+        "source": "TURISMO_LAS_TAPIAS_DEPURADO.kmz"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -65.1095841,
+          -31.9135555
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Embalse Boca del Río",
+        "category": "NATURALEZA",
+        "description": "",
+        "source_style": "#icon-1697-7CB342-nodesc",
+        "source": "TURISMO_LAS_TAPIAS_DEPURADO.kmz"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -65.1111357,
+          -31.9138237
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Mirador De La Cruz",
+        "category": "NATURALEZA",
+        "description": "",
+        "source_style": "#icon-1596-7CB342-nodesc",
+        "source": "TURISMO_LAS_TAPIAS_DEPURADO.kmz"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -65.1082771,
+          -31.9132482
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Sendero La cruz",
+        "category": "NATURALEZA",
+        "description": "",
+        "source_style": "#icon-1596-7CB342-nodesc",
+        "source": "TURISMO_LAS_TAPIAS_DEPURADO.kmz"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -65.1098448,
+          -31.9131334
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Sendero El Valle",
+        "category": "NATURALEZA",
+        "description": "",
+        "source_style": "#icon-1596-7CB342-nodesc",
+        "source": "TURISMO_LAS_TAPIAS_DEPURADO.kmz"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -65.0777615,
+          -31.9525434
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Sendero y Mirador del Lago",
+        "category": "NATURALEZA",
+        "description": "",
+        "source_style": "#icon-1596-7CB342-nodesc",
+        "source": "TURISMO_LAS_TAPIAS_DEPURADO.kmz"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -65.1071468,
+          -31.9172298
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Camping Municipal de Las Tapias",
+        "category": "NATURALEZA",
+        "description": "",
+        "source_style": "#icon-1765-7CB342-nodesc",
+        "source": "TURISMO_LAS_TAPIAS_DEPURADO.kmz"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -65.134083,
+          -31.9308294
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Punto Panorámico-Rotonda",
+        "category": "NATURALEZA",
+        "description": "Rotonda De Chuchiras",
+        "source_style": "#icon-1535-7CB342",
+        "source": "TURISMO_LAS_TAPIAS_DEPURADO.kmz"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -65.0881427,
+          -31.9767629
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Punto Panorámico-Plaza PF",
+        "category": "NATURALEZA",
+        "description": "Plaza Papa Francisco",
+        "source_style": "#icon-1535-7CB342",
+        "source": "TURISMO_LAS_TAPIAS_DEPURADO.kmz"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -65.1030015,
+          -31.9563314
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Plaza de Las Tapias",
+        "category": "NATURALEZA",
+        "description": "",
+        "source_style": "#icon-1720-0F9D58-nodesc",
+        "source": "TURISMO_LAS_TAPIAS_DEPURADO.kmz"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -65.0982787,
+          -31.9523796
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Plaza Papa Francisco",
+        "category": "NATURALEZA",
+        "description": "",
+        "source_style": "#icon-1720-0F9D58-nodesc",
+        "source": "TURISMO_LAS_TAPIAS_DEPURADO.kmz"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -65.1029866,
+          -31.956243
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Cola del Dique Nivelador",
+        "category": "NATURALEZA",
+        "description": "",
+        "source_style": "#icon-1596-7CB342-nodesc",
+        "source": "TURISMO_LAS_TAPIAS_DEPURADO.kmz"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -65.1045589,
+          -31.9111841
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Arroyo de Las Tapias",
+        "category": "NATURALEZA",
+        "description": "",
+        "source_style": "#icon-1697-7CB342-nodesc",
+        "source": "TURISMO_LAS_TAPIAS_DEPURADO.kmz"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -65.0986036,
+          -31.9516569
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Truchas Boca del Río",
+        "category": "PRODUCTOS REGIONALES",
+        "description": "",
+        "source_style": "#icon-1502-F9A825-nodesc",
+        "source": "TURISMO_LAS_TAPIAS_DEPURADO.kmz"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -65.1135845,
+          -31.9130216
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Aloe almacén natural",
+        "category": "PRODUCTOS REGIONALES",
+        "description": "",
+        "source_style": "#icon-1502-F9A825-nodesc",
+        "source": "TURISMO_LAS_TAPIAS_DEPURADO.kmz"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -65.089163,
+          -31.9677605
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Bodega Finca Las Breas",
+        "category": "PRODUCTOS REGIONALES",
+        "description": "",
+        "source_style": "#icon-1502-F9A825-nodesc",
+        "source": "TURISMO_LAS_TAPIAS_DEPURADO.kmz"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -65.095001,
+          -31.9579062
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Le Sommelier - Fábrica de aceite de oliva",
+        "category": "PRODUCTOS REGIONALES",
+        "description": "",
+        "source_style": "#icon-1502-F9A825-nodesc",
+        "source": "TURISMO_LAS_TAPIAS_DEPURADO.kmz"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -65.1019489,
+          -31.9649541
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Delgado Calzado Artesanal",
+        "category": "PRODUCTOS REGIONALES",
+        "description": "",
+        "source_style": "#icon-1502-F9A825-nodesc",
+        "source": "TURISMO_LAS_TAPIAS_DEPURADO.kmz"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -65.1283295,
+          -31.9563605
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Alojamiento Boca del Río",
+        "category": "ALOJAMIENTOS",
+        "description": "",
+        "source_style": "#icon-1602-C2185B-nodesc",
+        "source": "TURISMO_LAS_TAPIAS_DEPURADO.kmz"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -65.1117098,
+          -31.9171115
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "La Tacuara Cabañas",
+        "category": "ALOJAMIENTOS",
+        "description": "",
+        "source_style": "#icon-1602-C2185B-nodesc",
+        "source": "TURISMO_LAS_TAPIAS_DEPURADO.kmz"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -65.0983645,
+          -31.9496915
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Hotel La Posta del Mistol",
+        "category": "ALOJAMIENTOS",
+        "description": "",
+        "source_style": "#icon-1602-C2185B-nodesc",
+        "source": "TURISMO_LAS_TAPIAS_DEPURADO.kmz"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -65.1057578,
+          -31.9495324
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "La Victoria Posada",
+        "category": "ALOJAMIENTOS",
+        "description": "",
+        "source_style": "#icon-1602-C2185B-nodesc",
+        "source": "TURISMO_LAS_TAPIAS_DEPURADO.kmz"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -65.1031412,
+          -31.9523222
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "POSADA EN LAS TAPIAS TRANSLASIERRAS",
+        "category": "ALOJAMIENTOS",
+        "description": "",
+        "source_style": "#icon-1602-C2185B-nodesc",
+        "source": "TURISMO_LAS_TAPIAS_DEPURADO.kmz"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -65.103294,
+          -31.952616
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Casa de la Cultura \"La Rosadita\"",
+        "category": "CULTURA Y RECREACIÓN",
+        "description": "",
+        "source_style": "#icon-1899-F9A825-nodesc",
+        "source": "TURISMO_LAS_TAPIAS_DEPURADO.kmz"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -65.1056121,
+          -31.9531462
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Complejo Ranas",
+        "category": "CULTURA Y RECREACIÓN",
+        "description": "",
+        "source_style": "#icon-1701-F9A825-nodesc",
+        "source": "TURISMO_LAS_TAPIAS_DEPURADO.kmz"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -65.090923,
+          -31.9653324
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Cementerio de Las Tapias",
+        "category": "CULTURA Y RECREACIÓN",
+        "description": "",
+        "source_style": "#icon-1899-F9A825-nodesc",
+        "source": "TURISMO_LAS_TAPIAS_DEPURADO.kmz"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -65.1008515,
+          -31.9612677
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Plaza Papa Francisco",
+        "category": "CULTURA Y RECREACIÓN",
+        "description": "",
+        "source_style": "#icon-1720-F9A825-nodesc",
+        "source": "TURISMO_LAS_TAPIAS_DEPURADO.kmz"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -65.1028539,
+          -31.9561413
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Antiguo Observatorio",
+        "category": "CULTURA Y RECREACIÓN",
+        "description": "",
+        "source_style": "#icon-1878-F9A825-nodesc",
+        "source": "TURISMO_LAS_TAPIAS_DEPURADO.kmz"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -65.1063067,
+          -31.9428179
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Municipalidad de Las Tapias",
+        "category": "CULTURA Y RECREACIÓN",
+        "description": "",
+        "source_style": "#icon-1603-F9A825-nodesc",
+        "source": "TURISMO_LAS_TAPIAS_DEPURADO.kmz"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -65.1050563,
+          -31.9523792
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "INGRESO LAS TAPIAS",
+        "category": "CULTURA Y RECREACIÓN",
+        "description": "",
+        "source_style": "#icon-1899-F9A825-nodesc",
+        "source": "TURISMO_LAS_TAPIAS_DEPURADO.kmz"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -65.1435632,
+          -31.9533737
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "INGRESO LAS TAPIAS",
+        "category": "CULTURA Y RECREACIÓN",
+        "description": "",
+        "source_style": "#icon-1899-F9A825-nodesc",
+        "source": "TURISMO_LAS_TAPIAS_DEPURADO.kmz"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -65.0830703,
+          -31.9823612
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "INGRESO LAS TAPIAS",
+        "category": "CULTURA Y RECREACIÓN",
+        "description": "",
+        "source_style": "#icon-1899-F9A825-nodesc",
+        "source": "TURISMO_LAS_TAPIAS_DEPURADO.kmz"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -65.0851379,
+          -31.9604822
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "La pista karting",
+        "category": "CULTURA Y RECREACIÓN",
+        "description": "",
+        "source_style": "#icon-1539-F9A825-nodesc",
+        "source": "TURISMO_LAS_TAPIAS_DEPURADO.kmz"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -65.1307512,
+          -31.9558078
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Circuito 1",
+        "category": "CIRCUITOS CICLISTAS",
+        "description": "",
+        "source_style": "#line-558B2F-3519-nodesc",
+        "source": "TURISMO_LAS_TAPIAS_DEPURADO.kmz"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -65.1435632,
+            -31.9533737
+          ],
+          [
+            -65.1307512,
+            -31.9558078
+          ],
+          [
+            -65.1223954,
+            -31.9575645
+          ],
+          [
+            -65.1113661,
+            -31.957965
+          ],
+          [
+            -65.100766,
+            -31.9605137
+          ],
+          [
+            -65.0939425,
+            -31.9600768
+          ],
+          [
+            -65.0951012,
+            -31.9563629
+          ],
+          [
+            -65.0958737,
+            -31.9538141
+          ],
+          [
+            -65.0980624,
+            -31.9530858
+          ],
+          [
+            -65.0995215,
+            -31.9517749
+          ],
+          [
+            -65.1030405,
+            -31.9520662
+          ],
+          [
+            -65.1041134,
+            -31.9525396
+          ],
+          [
+            -65.10583,
+            -31.9523211
+          ],
+          [
+            -65.1073321,
+            -31.954688
+          ],
+          [
+            -65.1094778,
+            -31.9564357
+          ],
+          [
+            -65.1108941,
+            -31.9565086
+          ],
+          [
+            -65.1113661,
+            -31.9579286
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Circuito 2",
+        "category": "CIRCUITOS CICLISTAS",
+        "description": "",
+        "source_style": "#line-097138-4294-nodesc",
+        "source": "TURISMO_LAS_TAPIAS_DEPURADO.kmz"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -65.1030015,
+            -31.9563314
+          ],
+          [
+            -65.103452,
+            -31.9556309
+          ],
+          [
+            -65.1031945,
+            -31.9526087
+          ],
+          [
+            -65.1052438,
+            -31.9524266
+          ],
+          [
+            -65.1058017,
+            -31.952554
+          ],
+          [
+            -65.1060162,
+            -31.9522263
+          ],
+          [
+            -65.1067458,
+            -31.9520443
+          ],
+          [
+            -65.1058446,
+            -31.9500051
+          ],
+          [
+            -65.1056944,
+            -31.9493678
+          ],
+          [
+            -65.1050721,
+            -31.9492222
+          ],
+          [
+            -65.1044498,
+            -31.9481479
+          ],
+          [
+            -65.1047717,
+            -31.942722
+          ],
+          [
+            -65.1083337,
+            -31.9312863
+          ],
+          [
+            -65.1082478,
+            -31.9301208
+          ],
+          [
+            -65.1063596,
+            -31.9249488
+          ],
+          [
+            -65.109943,
+            -31.9200496
+          ],
+          [
+            -65.111209,
+            -31.9189932
+          ],
+          [
+            -65.1117454,
+            -31.9183011
+          ],
+          [
+            -65.1118956,
+            -31.9168441
+          ],
+          [
+            -65.1134835,
+            -31.9155145
+          ],
+          [
+            -65.1121102,
+            -31.912418
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Capilla Virgen de Guadalupe",
+        "category": "CIRCUITO RELIGIOSO",
+        "description": "",
+        "source_style": "#icon-1670-FFEA00-nodesc",
+        "source": "TURISMO_LAS_TAPIAS_DEPURADO.kmz"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -65.1123857,
+          -31.9640857
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Capilla Nuestra Señora de Lourdes",
+        "category": "CIRCUITO RELIGIOSO",
+        "description": "",
+        "source_style": "#icon-1670-FFEA00-nodesc",
+        "source": "TURISMO_LAS_TAPIAS_DEPURADO.kmz"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -65.0931092,
+          -31.9605325
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Gruta El Divino Niño",
+        "category": "CIRCUITO RELIGIOSO",
+        "description": "",
+        "source_style": "#icon-1670-FFEA00-nodesc",
+        "source": "TURISMO_LAS_TAPIAS_DEPURADO.kmz"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -65.1267802,
+          -31.9571173
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Gruta Ntra. Sra. De Luján",
+        "category": "CIRCUITO RELIGIOSO",
+        "description": "",
+        "source_style": "#icon-1670-FFEA00-nodesc",
+        "source": "TURISMO_LAS_TAPIAS_DEPURADO.kmz"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -65.0884169,
+          -31.9763008
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Circuito Religioso",
+        "category": "CIRCUITO RELIGIOSO",
+        "description": "",
+        "source_style": "#line-FFEA00-2744-nodesc",
+        "source": "TURISMO_LAS_TAPIAS_DEPURADO.kmz"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -65.0884169,
+            -31.9763008
+          ],
+          [
+            -65.0877822,
+            -31.9725602
+          ],
+          [
+            -65.0905921,
+            -31.964398
+          ],
+          [
+            -65.0906546,
+            -31.9617285
+          ],
+          [
+            -65.0928332,
+            -31.9611338
+          ],
+          [
+            -65.0939425,
+            -31.9600768
+          ],
+          [
+            -65.0994715,
+            -31.9606779
+          ],
+          [
+            -65.1061479,
+            -31.9593657
+          ],
+          [
+            -65.1113293,
+            -31.9582216
+          ],
+          [
+            -65.1123857,
+            -31.9640857
+          ],
+          [
+            -65.1119837,
+            -31.9578581
+          ],
+          [
+            -65.1194044,
+            -31.9574234
+          ],
+          [
+            -65.1267802,
+            -31.9571173
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Gruta Difunta Correa",
+        "category": "CIRCUITO RELIGIOSO",
+        "description": "",
+        "source_style": "#icon-1670-FFEA00-nodesc",
+        "source": "TURISMO_LAS_TAPIAS_DEPURADO.kmz"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -65.1073888888889,
+          -31.9277222222222
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Bodega Finca Las Breas",
+        "category": "CAMINO DEL VINO",
+        "description": "",
+        "source_style": "#icon-1517-A52714-nodesc",
+        "source": "TURISMO_LAS_TAPIAS_DEPURADO.kmz"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -65.095001,
+          -31.9579062
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Aráoz de Lamadrid Wine Lodge",
+        "category": "CAMINO DEL VINO",
+        "description": "",
+        "source_style": "#icon-1517-A52714-nodesc",
+        "source": "TURISMO_LAS_TAPIAS_DEPURADO.kmz"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -65.0181081,
+          -32.0284953
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Comarca Biodinámica La Matilde",
+        "category": "CAMINO DEL VINO",
+        "description": "",
+        "source_style": "#icon-1517-A52714-nodesc",
+        "source": "TURISMO_LAS_TAPIAS_DEPURADO.kmz"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -65.0706533,
+          -32.0003619
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Bodega Noble San Javier",
+        "category": "CAMINO DEL VINO",
+        "description": "",
+        "source_style": "#icon-1517-A52714-nodesc",
+        "source": "TURISMO_LAS_TAPIAS_DEPURADO.kmz"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -65.0140307,
+          -32.0236896
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "VIARAGO Bodega y Viñedos",
+        "category": "CAMINO DEL VINO",
+        "description": "",
+        "source_style": "#icon-1517-A52714-nodesc",
+        "source": "TURISMO_LAS_TAPIAS_DEPURADO.kmz"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -65.078156,
+          -31.9591438
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Paseo la Vieja Bodega -administración -",
+        "category": "CAMINO DEL VINO",
+        "description": "",
+        "source_style": "#icon-1670-A52714-nodesc",
+        "source": "TURISMO_LAS_TAPIAS_DEPURADO.kmz"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -65.1880046,
+          -31.9552922
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Circuito del Vino",
+        "category": "CAMINO DEL VINO",
+        "description": "",
+        "source_style": "#line-A52714-2550-nodesc",
+        "source": "TURISMO_LAS_TAPIAS_DEPURADO.kmz"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -65.013817,
+            -32.0240042
+          ],
+          [
+            -65.0138728,
+            -32.0264265
+          ],
+          [
+            -65.0143595,
+            -32.0262843
+          ],
+          [
+            -65.0148247,
+            -32.0262012
+          ],
+          [
+            -65.0153811,
+            -32.0260818
+          ],
+          [
+            -65.0160187,
+            -32.0262676
+          ],
+          [
+            -65.0165275,
+            -32.0263989
+          ],
+          [
+            -65.0174552,
+            -32.0265557
+          ],
+          [
+            -65.0189087,
+            -32.0269671
+          ],
+          [
+            -65.0187444,
+            -32.0277764
+          ],
+          [
+            -65.0182583,
+            -32.0282127
+          ],
+          [
+            -65.0188194,
+            -32.027838
+          ],
+          [
+            -65.0190265,
+            -32.0269813
+          ],
+          [
+            -65.0206401,
+            -32.0271282
+          ],
+          [
+            -65.0214255,
+            -32.0273654
+          ],
+          [
+            -65.022404,
+            -32.0275298
+          ],
+          [
+            -65.0255025,
+            -32.0275325
+          ],
+          [
+            -65.0263882,
+            -32.0270328
+          ],
+          [
+            -65.0273382,
+            -32.0266968
+          ],
+          [
+            -65.0287174,
+            -32.0264336
+          ],
+          [
+            -65.0294553,
+            -32.0263111
+          ],
+          [
+            -65.030043,
+            -32.0263159
+          ],
+          [
+            -65.0315665,
+            -32.0258625
+          ],
+          [
+            -65.0336987,
+            -32.0215995
+          ],
+          [
+            -65.0370322,
+            -32.0172636
+          ],
+          [
+            -65.0408734,
+            -32.0137497
+          ],
+          [
+            -65.0452829,
+            -32.0119198
+          ],
+          [
+            -65.0529967,
+            -32.0093803
+          ],
+          [
+            -65.063283,
+            -32.0048893
+          ],
+          [
+            -65.0682234,
+            -32.0025213
+          ],
+          [
+            -65.0726701,
+            -31.9972233
+          ],
+          [
+            -65.082499,
+            -31.9861664
+          ],
+          [
+            -65.0841278,
+            -31.9788651
+          ],
+          [
+            -65.0881427,
+            -31.9767629
+          ],
+          [
+            -65.0878398,
+            -31.972185
+          ],
+          [
+            -65.0880519,
+            -31.9706651
+          ],
+          [
+            -65.0907182,
+            -31.9646328
+          ],
+          [
+            -65.0905791,
+            -31.9630896
+          ],
+          [
+            -65.0906546,
+            -31.9617285
+          ],
+          [
+            -65.0886839,
+            -31.961082
+          ],
+          [
+            -65.0865081,
+            -31.9607265
+          ],
+          [
+            -65.0845039,
+            -31.960553
+          ],
+          [
+            -65.0812251,
+            -31.9601332
+          ],
+          [
+            -65.0782039,
+            -31.9593856
+          ],
+          [
+            -65.082682,
+            -31.9602495
+          ],
+          [
+            -65.0875893,
+            -31.9606762
+          ],
+          [
+            -65.0909668,
+            -31.9616752
+          ],
+          [
+            -65.0928332,
+            -31.9611338
+          ],
+          [
+            -65.0941818,
+            -31.959959
+          ],
+          [
+            -65.0945433,
+            -31.9578011
+          ],
+          [
+            -65.0941818,
+            -31.959959
+          ],
+          [
+            -65.0970284,
+            -31.9603129
+          ],
+          [
+            -65.0994449,
+            -31.9605002
+          ],
+          [
+            -65.1025481,
+            -31.9600685
+          ],
+          [
+            -65.1113293,
+            -31.9582216
+          ],
+          [
+            -65.1247718,
+            -31.9571657
+          ],
+          [
+            -65.1333215,
+            -31.9553807
+          ],
+          [
+            -65.1618347,
+            -31.9501315
+          ],
+          [
+            -65.162445,
+            -31.9539151
+          ],
+          [
+            -65.1653806,
+            -31.9546445
+          ],
+          [
+            -65.1746895,
+            -31.952831
+          ],
+          [
+            -65.1833112,
+            -31.950143
+          ],
+          [
+            -65.1886486,
+            -31.9553783
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Olium Aceite de Oliva",
+        "category": "CAMINO DEL OLIVO",
+        "description": "",
+        "source_style": "#icon-1498-817717-nodesc",
+        "source": "TURISMO_LAS_TAPIAS_DEPURADO.kmz"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -65.0806092,
+          -31.9600902
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Le Sommelier - Fábrica de aceite de oliva",
+        "category": "CAMINO DEL OLIVO",
+        "description": "",
+        "source_style": "#icon-1498-817717-nodesc",
+        "source": "TURISMO_LAS_TAPIAS_DEPURADO.kmz"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -65.1019489,
+          -31.9649541
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Chacras de Luyaba",
+        "category": "CAMINO DEL OLIVO",
+        "description": "",
+        "source_style": "#icon-1498-817717-nodesc",
+        "source": "TURISMO_LAS_TAPIAS_DEPURADO.kmz"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -65.0601199,
+          -32.141686
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Olivate",
+        "category": "CAMINO DEL OLIVO",
+        "description": "",
+        "source_style": "#icon-1498-817717-nodesc",
+        "source": "TURISMO_LAS_TAPIAS_DEPURADO.kmz"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -65.0588419,
+          -32.1528688
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Sierra Pura",
+        "category": "CAMINO DEL OLIVO",
+        "description": "",
+        "source_style": "#icon-1498-817717-nodesc",
+        "source": "TURISMO_LAS_TAPIAS_DEPURADO.kmz"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -65.0533302,
+          -32.1846702
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Abra de los Olivos",
+        "category": "CAMINO DEL OLIVO",
+        "description": "",
+        "source_style": "#icon-1498-817717-nodesc",
+        "source": "TURISMO_LAS_TAPIAS_DEPURADO.kmz"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -65.0318107,
+          -32.1942814
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "OLIVIDA",
+        "category": "CAMINO DEL OLIVO",
+        "description": "",
+        "source_style": "#icon-1498-817717-nodesc",
+        "source": "TURISMO_LAS_TAPIAS_DEPURADO.kmz"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -65.0517377,
+          -32.2207166
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Circuito del Olivo",
+        "category": "CAMINO DEL OLIVO",
+        "description": "",
+        "source_style": "#line-817717-2550-nodesc",
+        "source": "TURISMO_LAS_TAPIAS_DEPURADO.kmz"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -65.0517377,
+            -32.2207166
+          ],
+          [
+            -65.0504319,
+            -32.2165011
+          ],
+          [
+            -65.0513562,
+            -32.2103768
+          ],
+          [
+            -65.0518021,
+            -32.2068012
+          ],
+          [
+            -65.0507242,
+            -32.2020811
+          ],
+          [
+            -65.0495699,
+            -32.1995448
+          ],
+          [
+            -65.0524918,
+            -32.1946255
+          ],
+          [
+            -65.0318107,
+            -32.1942814
+          ],
+          [
+            -65.0526374,
+            -32.1939674
+          ],
+          [
+            -65.0538932,
+            -32.18174
+          ],
+          [
+            -65.052179,
+            -32.1754393
+          ],
+          [
+            -65.0507718,
+            -32.1672421
+          ],
+          [
+            -65.0509361,
+            -32.1639544
+          ],
+          [
+            -65.0564917,
+            -32.1592743
+          ],
+          [
+            -65.0583854,
+            -32.1534292
+          ],
+          [
+            -65.0590774,
+            -32.1490375
+          ],
+          [
+            -65.0599337,
+            -32.1435598
+          ],
+          [
+            -65.0633703,
+            -32.1360661
+          ],
+          [
+            -65.0673726,
+            -32.1244222
+          ],
+          [
+            -65.0680002,
+            -32.1151836
+          ],
+          [
+            -65.0672545,
+            -32.1101614
+          ],
+          [
+            -65.0638894,
+            -32.1020057
+          ],
+          [
+            -65.0600099,
+            -32.0941408
+          ],
+          [
+            -65.0575164,
+            -32.0894307
+          ],
+          [
+            -65.0545945,
+            -32.069449
+          ],
+          [
+            -65.0302427,
+            -32.0676192
+          ],
+          [
+            -65.0293969,
+            -32.0632116
+          ],
+          [
+            -65.0369561,
+            -32.0599168
+          ],
+          [
+            -65.0395366,
+            -32.0531302
+          ],
+          [
+            -65.040545,
+            -32.0498903
+          ],
+          [
+            -65.0393217,
+            -32.0428674
+          ],
+          [
+            -65.0375837,
+            -32.0386818
+          ],
+          [
+            -65.0343009,
+            -32.0342051
+          ],
+          [
+            -65.0307672,
+            -32.0298708
+          ],
+          [
+            -65.030043,
+            -32.0263159
+          ],
+          [
+            -65.0326723,
+            -32.0233795
+          ],
+          [
+            -65.0357305,
+            -32.0189148
+          ],
+          [
+            -65.0402332,
+            -32.0142246
+          ],
+          [
+            -65.0557019,
+            -32.0084587
+          ],
+          [
+            -65.0682234,
+            -32.0025213
+          ],
+          [
+            -65.0706533,
+            -32.0003619
+          ],
+          [
+            -65.0811312,
+            -31.9872165
+          ],
+          [
+            -65.0841278,
+            -31.9788651
+          ],
+          [
+            -65.0881427,
+            -31.9767629
+          ],
+          [
+            -65.0880519,
+            -31.9706651
+          ],
+          [
+            -65.0907182,
+            -31.9646328
+          ],
+          [
+            -65.0906546,
+            -31.9617285
+          ],
+          [
+            -65.0806092,
+            -31.9600902
+          ],
+          [
+            -65.0909668,
+            -31.9616752
+          ],
+          [
+            -65.0939425,
+            -31.9600768
+          ],
+          [
+            -65.100766,
+            -31.9605137
+          ],
+          [
+            -65.1019489,
+            -31.9649541
+          ]
+        ]
+      }
+    }
+  ]
+}
