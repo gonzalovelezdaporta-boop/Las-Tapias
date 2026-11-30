@@ -1,0 +1,223 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" viewBox="0 0 19786.743498273718 37071.54751720466" width="197.867mm" height="370.715mm">
+  <title>Las Tapias · Base cartográfica</title>
+  <metadata>{"epsg": 32720, "origen_x_y": [291761.10136401205, 6468903.660707464], "ejes_svg": ["este", "sur"], "unidad_svg": "m", "escala_nominal": 100000, "fuentes_externas": {}}</metadata>
+  <g id="relieve" inkscape:groupmode="layer" inkscape:label="Relieve · curvas de nivel" />
+  <g id="agua_superficies" inkscape:groupmode="layer" inkscape:label="Hidrografía · superficies" />
+  <g id="hidrografia" inkscape:groupmode="layer" inkscape:label="Hidrografía · cursos" />
+  <g id="limites" inkscape:groupmode="layer" inkscape:label="Límites administrativos" />
+  <g id="vialidad_rutas" inkscape:groupmode="layer" inkscape:label="Vialidad · rutas" />
+  <g id="vialidad_principal" inkscape:groupmode="layer" inkscape:label="Vialidad · caminos principales" />
+  <g id="vialidad_secundaria" inkscape:groupmode="layer" inkscape:label="Vialidad · caminos secundarios" />
+  <g id="vialidad_calles" inkscape:groupmode="layer" inkscape:label="Vialidad · calles y accesos" />
+  <g id="vialidad_sendas" inkscape:groupmode="layer" inkscape:label="Vialidad · sendas y otras vías" />
+  <g id="localidades" inkscape:groupmode="layer" inkscape:label="Localidades y referencias" />
+  <g id="circuitos" inkscape:groupmode="layer" inkscape:label="Circuitos turísticos">
+    <g id="circuitos-categoria-1" inkscape:groupmode="layer" inkscape:label="CIRCUITOS CICLISTAS">
+      <path stroke="#202020" stroke-width="29" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-dasharray="100 45" d="M5644.556988,6177.423529 6861.018475,6423.386073 7654.708286,6602.637446 8698.145845,6626.645561 9705.625079,6889.728609 10349.671041,6828.784231 10232.172443,6419.127513 10153.675953,6137.944658 9945.210988,6061.204048 9804.460200,5918.533654 9472.426505,5957.290748 9372.022941,6011.750379 9209.277477,5990.680718 9072.390741,6255.874613 8873.335102,6453.602900 8739.612243,6464.296617 8698.067091,6622.609708" id="circuitos-38">
+        <title>Circuito 1</title>
+      </path>
+      <path stroke="#202020" stroke-width="29" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-dasharray="100 45" d="M9485.303792,6430.122060 9441.208980,6353.282018 9459.037481,6017.723208 9264.919973,6001.299817 9212.455236,6016.451401 9191.470974,5980.512324 9122.107149,5961.675586 9202.900532,5733.921568 9215.724848,5662.984802 9274.240290,5645.696994 9330.753711,5525.440191 9288.623813,4924.437100 8927.172061,3663.061474 8932.778268,3533.679036 9100.163668,2956.761860 8750.733046,2420.161593 8628.729892,2305.366622 8576.508224,2229.619209 8559.154634,2068.352030 8406.112233,1923.862053 8529.292192,1578.006385" id="circuitos-39">
+        <title>Circuito 2</title>
+      </path>
+    </g>
+    <g id="circuitos-categoria-2" inkscape:groupmode="layer" inkscape:label="CIRCUITO RELIGIOSO">
+      <path stroke="#202020" stroke-width="29" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-dasharray="100 45" d="M10906.703376,8617.516993 10958.680964,8201.621374 10675.623037,7301.770750 10663.995802,7005.905460 10456.793694,6943.949799 10349.671041,6828.784231 9828.339578,6905.559085 9194.428520,6772.334647 8702.179600,6655.028223 8615.016432,7307.160222 8639.534710,6615.932385 7937.133622,6581.450931 7239.249019,6561.192626" id="circuitos-44">
+        <title>Circuito Religioso</title>
+      </path>
+    </g>
+    <g id="circuitos-categoria-3" inkscape:groupmode="layer" inkscape:label="CAMINO DEL VINO">
+      <path stroke="#202020" stroke-width="29" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-dasharray="100 45" d="M18055.424743,13772.807781 18055.162020,14041.473939 18008.897204,14026.565124 17964.785254,14018.171228 17911.983880,14005.913574 17852.144328,14027.637845 17804.357859,14043.092725 17717.057581,14062.114163 17580.621489,14110.293006 17597.817534,14199.732640 17644.635047,14247.248472 17590.861258,14206.694859 17569.524297,14112.075419 17417.418802,14131.213240 17343.727349,14158.900687 17251.646240,14178.858651 16958.988968,14184.642945 16874.292241,14130.808862 16783.861912,14095.239448 16653.042705,14068.503863 16583.089612,14056.231366 16527.588714,14057.806862 16382.741623,14010.242729 16172.444634,13541.378806 15848.498020,13066.575191 15478.282515,12683.824828 15057.886045,12488.814443 14323.814835,12221.071181 13342.532905,11741.645639 12870.751591,11488.017916 12439.361880,10908.654022 11487.054791,9700.575390 11317.534244,8894.012682 10933.606598,8668.251755 10952.434076,8160.126331 10929.134872,7991.995104 10664.207230,7328.034426 10674.048421,7156.678810 10663.995802,7005.905460 10848.887250,6930.627251 11053.790257,6887.243060 11242.863257,6864.354671 11551.891308,6811.843237 11835.874390,6723.464456 11414.427758,6827.387861 10951.483997,6883.637514 10634.371685,7000.566146 10456.793694,6943.949799 10326.798591,6816.161006 10287.996391,6577.566271 10326.798591,6816.161006 10058.486047,6860.611207 9830.471587,6885.807855 9536.214664,6843.639343 8702.179600,6655.028223 7429.204635,6562.829105 6617.115384,6380.818448 3910.121756,5852.300563 3860.809347,6272.965995 3584.918333,6359.388985 2700.889763,6175.961250 1879.833231,5894.335224 1386.992453,6485.004348" id="circuitos-52">
+        <title>Circuito del Vino</title>
+      </path>
+    </g>
+    <g id="circuitos-categoria-4" inkscape:groupmode="layer" inkscape:label="CAMINO DEL OLIVO">
+      <path stroke="#202020" stroke-width="29" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-dasharray="100 45" d="M14889.026898,35650.852302 15003.182804,35181.099479 14903.093639,34503.718150 14853.490297,34108.068800 14945.115649,33582.778809 15048.572998,33299.485926 14762.690940,32759.306137 16711.811940,32684.110104 14747.570161,32686.600212 14603.270521,31333.127010 14751.579456,30631.440714 14866.951610,29720.033125 14844.506895,29355.800344 14310.621190,28846.889752 14119.613495,28202.221232 14045.024641,27716.534134 13952.627356,27110.732502 13612.512136,26286.067584 13210.139397,25002.278198 13131.256243,23979.074455 13190.938650,23420.882234 13491.180215,22510.524095 13840.650218,21631.493194 14066.032579,21104.763777 14299.619914,18884.029819 16594.865601,18637.619972 16665.526153,18147.428380 15944.915051,17795.570046 15687.041501,17047.713056 15585.029020,16690.291480 15685.834005,15909.449779 15841.207405,15442.275922 16141.889121,14940.080082 16466.596627,14453.237606 16527.588714,14057.806862 16273.111932,13736.908798 15974.911917,13247.331721 15539.755103,12735.336438 14066.303664,12123.748843 12870.751591,11488.017916 12636.587299,11252.991942 11618.549122,9814.515925 11317.534244,8894.012682 10933.606598,8668.251755 10929.134872,7991.995104 10664.207230,7328.034426 10663.995802,7005.905460 11610.016835,6805.955948 10634.371685,7000.566146 10349.671041,6828.784231 9705.625079,6889.728609 9603.378219,7384.228921" id="circuitos-60">
+        <title>Circuito del Olivo</title>
+      </path>
+    </g>
+  </g>
+  <g id="puntos" inkscape:groupmode="layer" inkscape:label="Puntos turísticos">
+    <g id="puntos-categoria-1" inkscape:groupmode="layer" inkscape:label="GASTRONÓMICOS">
+      <circle cx="8772.440519" cy="2112.999243" r="38" fill="#202020" id="puntos-1">
+        <title>Tila Henen</title>
+      </circle>
+      <circle cx="8702.179600" cy="6655.028223" r="38" fill="#202020" id="puntos-2">
+        <title>Parrilla la criolla🔥</title>
+      </circle>
+      <circle cx="11384.972353" cy="9034.008648" r="38" fill="#202020" id="puntos-3">
+        <title>Optimeals Alimentos Reales | San Javier</title>
+      </circle>
+      <circle cx="8391.167989" cy="1647.649432" r="38" fill="#202020" id="puntos-4">
+        <title>Truchas Boca del Río</title>
+      </circle>
+    </g>
+    <g id="puntos-categoria-2" inkscape:groupmode="layer" inkscape:label="NATURALEZA">
+      <circle cx="8770.650293" cy="1699.471161" r="38" fill="#202020" id="puntos-5">
+        <title>Camping Boca del Río</title>
+      </circle>
+      <circle cx="8624.491304" cy="1732.066156" r="38" fill="#202020" id="puntos-6">
+        <title>Embalse Boca del Río</title>
+      </circle>
+      <circle cx="8893.593257" cy="1662.993262" r="38" fill="#202020" id="puntos-7">
+        <title>Mirador De La Cruz</title>
+      </circle>
+      <circle cx="8745.083840" cy="1653.151237" r="38" fill="#202020" id="puntos-8">
+        <title>Sendero La cruz</title>
+      </circle>
+      <circle cx="11863.125163" cy="5964.039367" r="38" fill="#202020" id="puntos-9">
+        <title>Sendero El Valle</title>
+      </circle>
+      <circle cx="9009.075611" cy="2102.370614" r="38" fill="#202020" id="puntos-10">
+        <title>Sendero y Mirador del Lago</title>
+      </circle>
+      <circle cx="6491.462049" cy="3660.098723" r="38" fill="#202020" id="puntos-11">
+        <title>Camping Municipal de Las Tapias</title>
+      </circle>
+      <circle cx="10933.606598" cy="8668.251755" r="38" fill="#202020" id="puntos-12">
+        <title>Punto Panorámico-Rotonda</title>
+      </circle>
+      <circle cx="9485.303792" cy="6430.122060" r="38" fill="#202020" id="puntos-13">
+        <title>Punto Panorámico-Plaza PF</title>
+      </circle>
+      <circle cx="9923.245615" cy="5983.300873" r="38" fill="#202020" id="puntos-14">
+        <title>Plaza de Las Tapias</title>
+      </circle>
+      <circle cx="9486.521772" cy="6420.293355" r="38" fill="#202020" id="puntos-15">
+        <title>Plaza Papa Francisco</title>
+      </circle>
+      <circle cx="9240.787288" cy="1427.300791" r="38" fill="#202020" id="puntos-16">
+        <title>Cola del Dique Nivelador</title>
+      </circle>
+      <circle cx="9890.978201" cy="5903.767388" r="38" fill="#202020" id="puntos-17">
+        <title>Arroyo de Las Tapias</title>
+      </circle>
+    </g>
+    <g id="puntos-categoria-3" inkscape:groupmode="layer" inkscape:label="PRODUCTOS REGIONALES">
+      <circle cx="8391.167989" cy="1647.649432" r="38" fill="#202020" id="puntos-18">
+        <title>Truchas Boca del Río</title>
+      </circle>
+      <circle cx="10817.901146" cy="7671.976735" r="38" fill="#202020" id="puntos-19">
+        <title>Aloe almacén natural</title>
+      </circle>
+      <circle cx="10244.957209" cy="6590.056796" r="38" fill="#202020" id="puntos-20">
+        <title>Bodega Finca Las Breas</title>
+      </circle>
+      <circle cx="9603.378219" cy="7384.228921" r="38" fill="#202020" id="puntos-21">
+        <title>Le Sommelier - Fábrica de aceite de oliva</title>
+      </circle>
+      <circle cx="7091.146045" cy="6480.161674" r="38" fill="#202020" id="puntos-22">
+        <title>Delgado Calzado Artesanal</title>
+      </circle>
+    </g>
+    <g id="puntos-categoria-4" inkscape:groupmode="layer" inkscape:label="ALOJAMIENTOS">
+      <circle cx="8577.303528" cy="2097.657310" r="38" fill="#202020" id="puntos-23">
+        <title>Alojamiento Boca del Río</title>
+      </circle>
+      <circle cx="9909.355825" cy="5685.416264" r="38" fill="#202020" id="puntos-24">
+        <title>La Tacuara Cabañas</title>
+      </circle>
+      <circle cx="9210.086389" cy="5681.351403" r="38" fill="#202020" id="puntos-25">
+        <title>Hotel La Posta del Mistol</title>
+      </circle>
+      <circle cx="9463.458691" cy="5985.859676" r="38" fill="#202020" id="puntos-26">
+        <title>La Victoria Posada</title>
+      </circle>
+      <circle cx="9449.647266" cy="6018.715404" r="38" fill="#202020" id="puntos-27">
+        <title>POSADA EN LAS TAPIAS TRANSLASIERRAS</title>
+      </circle>
+    </g>
+    <g id="puntos-categoria-5" inkscape:groupmode="layer" inkscape:label="CULTURA Y RECREACIÓN">
+      <circle cx="9231.656140" cy="6081.762703" r="38" fill="#202020" id="puntos-28">
+        <title>Casa de la Cultura "La Rosadita"</title>
+      </circle>
+      <circle cx="10646.348906" cy="7405.976374" r="38" fill="#202020" id="puntos-29">
+        <title>Complejo Ranas</title>
+      </circle>
+      <circle cx="9699.166618" cy="6973.485119" r="38" fill="#202020" id="puntos-30">
+        <title>Cementerio de Las Tapias</title>
+      </circle>
+      <circle cx="9498.846551" cy="6408.773605" r="38" fill="#202020" id="puntos-31">
+        <title>Plaza Papa Francisco</title>
+      </circle>
+      <circle cx="9143.708248" cy="4937.892826" r="38" fill="#202020" id="puntos-32">
+        <title>Antiguo Observatorio</title>
+      </circle>
+      <circle cx="9282.542559" cy="5995.699549" r="38" fill="#202020" id="puntos-33">
+        <title>Municipalidad de Las Tapias</title>
+      </circle>
+      <circle cx="5644.556988" cy="6177.423529" r="38" fill="#202020" id="puntos-34">
+        <title>INGRESO LAS TAPIAS</title>
+      </circle>
+      <circle cx="11424.940224" cy="9279.715468" r="38" fill="#202020" id="puntos-35">
+        <title>INGRESO LAS TAPIAS</title>
+      </circle>
+      <circle cx="11182.784088" cy="6857.659553" r="38" fill="#202020" id="puntos-36">
+        <title>INGRESO LAS TAPIAS</title>
+      </circle>
+      <circle cx="6861.018475" cy="6423.386073" r="38" fill="#202020" id="puntos-37">
+        <title>La pista karting</title>
+      </circle>
+    </g>
+    <g id="puntos-categoria-6" inkscape:groupmode="layer" inkscape:label="CIRCUITO RELIGIOSO">
+      <circle cx="8615.016432" cy="7307.160222" r="38" fill="#202020" id="puntos-40">
+        <title>Capilla Virgen de Guadalupe</title>
+      </circle>
+      <circle cx="10429.415522" cy="6877.785628" r="38" fill="#202020" id="puntos-41">
+        <title>Capilla Nuestra Señora de Lourdes</title>
+      </circle>
+      <circle cx="7239.249019" cy="6561.192626" r="38" fill="#202020" id="puntos-42">
+        <title>Gruta El Divino Niño</title>
+      </circle>
+      <circle cx="10906.703376" cy="8617.516993" r="38" fill="#202020" id="puntos-43">
+        <title>Gruta Ntra. Sra. De Luján</title>
+      </circle>
+      <circle cx="9008.817380" cy="3266.157027" r="38" fill="#202020" id="puntos-45">
+        <title>Gruta Difunta Correa</title>
+      </circle>
+    </g>
+    <g id="puntos-categoria-7" inkscape:groupmode="layer" inkscape:label="CAMINO DEL VINO">
+      <circle cx="10244.957209" cy="6590.056796" r="38" fill="#202020" id="puntos-46">
+        <title>Bodega Finca Las Breas</title>
+      </circle>
+      <circle cx="17659.407312" cy="14278.316130" r="38" fill="#202020" id="puntos-47">
+        <title>Aráoz de Lamadrid Wine Lodge</title>
+      </circle>
+      <circle cx="12636.587299" cy="11252.991942" r="38" fill="#202020" id="puntos-48">
+        <title>Comarca Biodinámica La Matilde</title>
+      </circle>
+      <circle cx="18034.588958" cy="13738.303503" r="38" fill="#202020" id="puntos-49">
+        <title>Bodega Noble San Javier</title>
+      </circle>
+      <circle cx="11839.887182" cy="6696.568146" r="38" fill="#202020" id="puntos-50">
+        <title>VIARAGO Bodega y Viñedos</title>
+      </circle>
+      <circle cx="1447.677764" cy="6474.226581" r="38" fill="#202020" id="puntos-51">
+        <title>Paseo la Vieja Bodega -administración -</title>
+      </circle>
+    </g>
+    <g id="puntos-categoria-8" inkscape:groupmode="layer" inkscape:label="CAMINO DEL OLIVO">
+      <circle cx="11610.016835" cy="6805.955948" r="38" fill="#202020" id="puntos-53">
+        <title>Olium Aceite de Oliva</title>
+      </circle>
+      <circle cx="9603.378219" cy="7384.228921" r="38" fill="#202020" id="puntos-54">
+        <title>Le Sommelier - Fábrica de aceite de oliva</title>
+      </circle>
+      <circle cx="13931.086180" cy="26903.308677" r="38" fill="#202020" id="puntos-55">
+        <title>Chacras de Luyaba</title>
+      </circle>
+      <circle cx="14075.365704" cy="28140.909798" r="38" fill="#202020" id="puntos-56">
+        <title>Olivate</title>
+      </circle>
+      <circle cx="14662.562782" cy="31657.004025" r="38" fill="#202020" id="puntos-57">
+        <title>Sierra Pura</title>
+      </circle>
+      <circle cx="16711.811940" cy="32684.110104" r="38" fill="#202020" id="puntos-58">
+        <title>Abra de los Olivos</title>
+      </circle>
+      <circle cx="14889.026898" cy="35650.852302" r="38" fill="#202020" id="puntos-59">
+        <title>OLIVIDA</title>
+      </circle>
+    </g>
+  </g>
+</svg>
