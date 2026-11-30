@@ -15,7 +15,7 @@ import sys
 from tempfile import TemporaryDirectory
 import xml.etree.ElementTree as ET
 
-from osgeo import ogr, osr
+from osgeo import gdal, ogr, osr
 from pyproj import Transformer
 
 
@@ -175,7 +175,7 @@ def osm_layers(db, path, frame):
     return data["osm3s"]["timestamp_osm_base"], dict(issues)
 
 
-def contours(db, source, work):
+def contours(db, source, work, bounds):
     tiles = []
     for name in ("S32W066", "S33W066"):
         tile = work / f"{name}.hgt"
@@ -187,18 +187,35 @@ def contours(db, source, work):
     mosaic = work / "mosaico.vrt"
     surface = work / "superficie.tif"
     lines = work / "curvas.gpkg"
-    west, south, east, north = BBOX
-    subprocess.run(["gdalbuildvrt", str(mosaic), *map(str, tiles)], check=True)
-    subprocess.run(["gdalwarp", "-t_srs", f"EPSG:{EPSG}", "-te_srs", "EPSG:4326", "-te",
-                    *map(str, (west, south, east, north)), "-tr", "30", "30", "-r", "bilinear",
+    left, bottom, right, top = bounds
+    columns, rows = math.ceil((right-left)/30), math.ceil((top-bottom)/30)
+    subprocess.run(["gdalbuildvrt", "-q", str(mosaic), *map(str, tiles)], check=True)
+    subprocess.run(["gdalwarp", "-q", "-t_srs", f"EPSG:{EPSG}", "-te", *map(str, bounds),
+                    "-ts", str(columns), str(rows), "-r", "bilinear",
                     str(mosaic), str(surface)], check=True)
-    subprocess.run(["gdal_contour", "-i", "25", "-a", "elev_m", "-f", "GPKG",
+    raster = gdal.Open(str(surface))
+    band = raster.GetRasterBand(1)
+    missing_rows, missing_cols = (band.ReadAsArray() == band.GetNoDataValue()).nonzero()
+    inverse = Transformer.from_crs(EPSG, 4326, always_xy=True)
+    x = left + (missing_cols + 0.5) * (right-left) / columns
+    y = top - (missing_rows + 0.5) * (top-bottom) / rows
+    lon, lat = inverse.transform(x, y)
+    west, south, east, north = BBOX
+    missing_inside = int(((west <= lon) & (lon <= east) & (south <= lat) & (lat <= north)).sum())
+    subprocess.run(["gdal_contour", "-q", "-i", "25", "-a", "elev_m", "-f", "GPKG",
                     str(surface), str(lines)], check=True)
     contour_data = ogr.Open(str(lines))
     original = contour_data.GetLayer()
     layer = db.CopyLayer(original, "relieve")
     if layer.GetFeatureCount() == 0:
         raise ValueError("El modelo de elevación no produjo curvas")
+    elevations = [feature["elev_m"] for feature in layer]
+    return {
+        "columnas": columns, "filas": rows, "celdas_sin_datos": len(missing_rows),
+        "celdas_sin_datos_en_ventana_wgs84": missing_inside,
+        "resolucion_m": [(right-left)/columns, (top-bottom)/rows],
+        "intervalo_m": 25, "cota_min_m": min(elevations), "cota_max_m": max(elevations),
+    }
 
 
 def add_tourism(db, features):
@@ -328,6 +345,12 @@ def check_outputs(db_path, svg_path, features):
     origin_x, origin_y = json.loads(root.findtext(f"{{{SVG}}}metadata"))["origen_x_y"]
     marks = {mark.attrib["id"]: mark for mark in root.iter() if "id" in mark.attrib}
     for layer in db:
+        layer_name = layer.GetName()
+        if layer_name in LAYERS and layer_name not in {"puntos", "circuitos"}:
+            group = marks[layer_name]
+            count = sum(element.tag in {f"{{{SVG}}}path", f"{{{SVG}}}circle"} for element in group)
+            if count != layer.GetFeatureCount():
+                raise RuntimeError(f"Recuento incorrecto en el grupo SVG {layer_name}")
         for feature in layer:
             geom = feature.GetGeometryRef()
             if geom is None or geom.IsEmpty() or not geom.IsValid():
@@ -368,11 +391,14 @@ def check_outputs(db_path, svg_path, features):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--insumos", type=Path, help="Directorio con osm.json y las teselas HGT comprimidas")
+    parser.add_argument("--insumos", type=Path, help="Directorio con las teselas HGT y osm.json o export.json")
+    parser.add_argument("--osm", type=Path, help="Ruta explícita al export de Overpass")
     parser.add_argument("--solo-turismo", action="store_true", help="Generar avance explícitamente sin fuentes externas")
     args = parser.parse_args()
     if bool(args.insumos) == args.solo_turismo:
         parser.error("Indicar --insumos o --solo-turismo")
+    if args.osm and args.solo_turismo:
+        parser.error("--osm requiere --insumos")
     features = json.loads(SOURCE.read_text(encoding="utf-8"))["features"]
     coordinates = [xy for item in features for xy in (
         [item["geometry"]["coordinates"]] if item["geometry"]["type"] == "Point"
@@ -397,12 +423,17 @@ def main():
         report["sha256_geojson"] = hashlib.sha256(SOURCE.read_bytes()).hexdigest()
         report["fuentes_externas"] = {}
         if not args.solo_turismo:
-            date, issues = osm_layers(db, args.insumos / "osm.json", frame)
-            contours(db, args.insumos, work)
+            osm_path = args.osm or args.insumos / "osm.json"
+            if not args.osm and not osm_path.exists():
+                osm_path = args.insumos / "export.json"
+            date, issues = osm_layers(db, osm_path, frame)
+            report["malla_relieve"] = contours(db, args.insumos, work, bounds)
             report["fuentes_externas"] = {
                 "timestamp_osm": date, "geometrias_osm_invalidas_omitidas": issues,
-                "sha256": {name: hashlib.sha256((args.insumos / name).read_bytes()).hexdigest()
-                           for name in ("osm.json", "S32W066.hgt.gz", "S33W066.hgt.gz")},
+                "atribucion_osm": "© colaboradores de OpenStreetMap · ODbL 1.0 · https://www.openstreetmap.org/copyright",
+                "sha256": {path.name: hashlib.sha256(path.read_bytes()).hexdigest()
+                           for path in (osm_path, args.insumos / "S32W066.hgt.gz",
+                                        args.insumos / "S33W066.hgt.gz")},
             }
         report["capas"] = {layer.GetName(): layer.GetFeatureCount() for layer in db}
         xs, ys = zip(*coordinates)
@@ -419,6 +450,7 @@ def main():
         input=json.dumps({"gpkg": str(db_path), "qgz": str(qgis_path),
                           "bounds": bounds, "layers": report["capas"]}),
         text=True, check=True,
+        env={**os.environ, "OGR_SQLITE_JOURNAL": "DELETE"},
     )
     print(json.dumps(report, indent=2, ensure_ascii=False))
 
