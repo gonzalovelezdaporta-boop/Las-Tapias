@@ -23,7 +23,7 @@ Abrir el QGZ y mantener el GPKG en el mismo directorio. QGIS presenta ocho capas
 
 El área de trabajo cubre el inventario completo y deja un margen exterior. La envolvente UTM mide aproximadamente 19,79 × 37,07 km. Se eligió WGS84 / UTM zona 20S (EPSG:32720), cuya franja longitudinal de 66° O a 60° O contiene toda el área. GDAL/PROJ transforma las coordenadas de cada vértice en el mismo orden. Los originales EPSG:4326 también se almacenan por separado y conservan la precisión de los valores de entrada. La proyección habilita mediciones métricas y la precisión posicional sigue dependiendo de la captura original.
 
-La escala técnica tentativa del SVG es 1:100 000 a su tamaño nativo de 197,87 × 370,72 mm. El SVG guarda en sus metadatos el EPSG, el origen métrico de la esquina superior izquierda y la inversión del eje vertical. Las coordenadas de los objetos se expresan como metros desde ese origen. El documento queda preparado para una revisión técnica antes de componer el folleto.
+La escala técnica tentativa del SVG es 1:100 000 a su tamaño nativo de 197,87 × 370,72 mm. El SVG guarda en sus metadatos el EPSG, el origen métrico de la esquina superior izquierda y la inversión del eje vertical. Las coordenadas de los objetos se expresan en puntos del documento. Los metadatos registran los metros de terreno por punto para recuperar las coordenadas UTM. El documento queda preparado para una revisión técnica antes de componer el folleto.
 
 ## Control de calidad
 

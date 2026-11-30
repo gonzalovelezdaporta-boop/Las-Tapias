@@ -277,19 +277,19 @@ def svg_export(db, target, bounds, sources):
     ET.register_namespace("", SVG)
     ET.register_namespace("inkscape", INK)
     left, bottom, right, top = bounds
-    view_width, view_height = right - left, top - bottom
-    width_mm, height_mm = f"{view_width / 100:g}", f"{view_height / 100:g}"
+    # A escala 1:100 000, 100 metros del terreno ocupan 1 mm en el papel.
+    pt_per_m = 72 / (25.4 * 100)
+    width_pt = f"{(right - left) * pt_per_m:.12f}"
+    height_pt = f"{(top - bottom) * pt_per_m:.12f}"
+    # Las dimensiones físicas y el viewBox hacen que una unidad SVG mida un punto.
     root = ET.Element(f"{{{SVG}}}svg", {
-        "viewBox": f"0 0 {view_width} {view_height}",
-        "width": f"{width_mm}mm", "height": f"{height_mm}mm",
+        "viewBox": f"0 0 {width_pt} {height_pt}",
+        "width": f"{width_pt}pt", "height": f"{height_pt}pt",
     })
-    # El SVG usa el ajuste uniforme predeterminado del viewBox. Un punto mide 1/72 de pulgada.
-    mm_per_unit = min(float(width_mm) / view_width, float(height_mm) / view_height)
-    units_per_point = (25.4 / 72) / mm_per_unit
     ET.SubElement(root, f"{{{SVG}}}title").text = "Las Tapias · Base cartográfica"
     ET.SubElement(root, f"{{{SVG}}}metadata").text = json.dumps({
         "epsg": EPSG, "origen_x_y": [left, top], "ejes_svg": ["este", "sur"],
-        "unidad_svg": "m", "escala_nominal": 100000,
+        "unidad_svg": "pt", "metros_por_unidad_svg": 1 / pt_per_m, "escala_nominal": 100000,
         "fuentes_externas": sources,
     })
 
@@ -298,15 +298,18 @@ def svg_export(db, target, bounds, sources):
             "id": group_id, f"{{{INK}}}groupmode": "layer", f"{{{INK}}}label": label,
         })
 
+    def svg_length(meters):
+        return f"{meters * pt_per_m:.12f}"
+
     def series(shape):
-        return " ".join(f"{x-left:.6f},{top-y:.6f}" for x, y in shape.GetPoints())
+        return " ".join(f"{svg_length(x-left)},{svg_length(top-y)}" for x, y in shape.GetPoints())
 
     def draw(parent, shape, color, width, stroke_pattern=None):
         kind = shape.GetGeometryName()
         if kind == "POINT":
             x, y = shape.GetPoint_2D()
             return ET.SubElement(parent, f"{{{SVG}}}circle", {
-                "cx": f"{x-left:.6f}", "cy": f"{top-y:.6f}", "r": str(width), "fill": color,
+                "cx": svg_length(x-left), "cy": svg_length(top-y), "r": str(width), "fill": color,
             })
         attrs = {"stroke": color, "stroke-width": str(width), "stroke-linejoin": "round",
                  "stroke-linecap": "round", "fill": "none"}
@@ -322,8 +325,8 @@ def svg_export(db, target, bounds, sources):
         return ET.SubElement(parent, f"{{{SVG}}}path", attrs)
 
     for key, (label, color, width) in LAYERS.items():
-        if key in SVG_STROKE_POINTS:
-            width = round(SVG_STROKE_POINTS[key] * units_per_point, 9)
+        stroke_width = SVG_STROKE_POINTS.get(key)
+        width = str(stroke_width) if stroke_width is not None else svg_length(width)
         parent = group(root, label, key)
         layer = db.GetLayerByName(key)
         if layer is None:
@@ -338,15 +341,15 @@ def svg_export(db, target, bounds, sources):
                 destination = categories[cat]
             shape = feature.GetGeometryRef()
             mark = draw(destination, shape, color, width,
-                        "100 45" if key in {"circuitos", "limites"} else None)
+                        f"{svg_length(100)} {svg_length(45)}" if key in {"circuitos", "limites"} else None)
             mark.set("id", f"{key}-{feature['source_index'] if key in {'puntos', 'circuitos'} else feature.GetFID()}")
             name = str(feature["elev_m"]) + " m" if key == "relieve" else feature["name"]
             if name:
                 ET.SubElement(mark, f"{{{SVG}}}title").text = name
             if key == "localidades" and name:
                 ET.SubElement(destination, f"{{{SVG}}}text", {
-                    "x": mark.attrib["cx"], "y": mark.attrib["cy"], "dx": "55",
-                    "dy": "-55", "font-size": "145", "fill": color,
+                    "x": mark.attrib["cx"], "y": mark.attrib["cy"], "dx": svg_length(55),
+                    "dy": svg_length(-55), "font-size": svg_length(145), "fill": color,
                 }).text = name
     ET.indent(root)
     ET.ElementTree(root).write(target, encoding="utf-8", xml_declaration=True)
@@ -360,7 +363,9 @@ def check_outputs(db_path, svg_path, features):
     root = ET.parse(svg_path).getroot()
     if list(root.iter(f"{{{SVG}}}image")):
         raise RuntimeError("El SVG contiene imágenes raster")
-    origin_x, origin_y = json.loads(root.findtext(f"{{{SVG}}}metadata"))["origen_x_y"]
+    metadata = json.loads(root.findtext(f"{{{SVG}}}metadata"))
+    origin_x, origin_y = metadata["origen_x_y"]
+    meters_per_unit = metadata["metros_por_unidad_svg"]
     marks = {mark.attrib["id"]: mark for mark in root.iter() if "id" in mark.attrib}
     for layer in db:
         layer_name = layer.GetName()
@@ -399,7 +404,7 @@ def check_outputs(db_path, svg_path, features):
                 vertices = projected_shape.GetPoints()
                 xy_svg = [tuple(map(float, pair.split(","))) for pair in mark.attrib["d"][1:].split()]
             if len(xy_svg) != len(vertices) or any(
-                math.hypot(x - origin_x - sx, origin_y - y - sy) > 1e-6
+                math.hypot(x - origin_x - sx * meters_per_unit, origin_y - y - sy * meters_per_unit) > 1e-6
                 for (x, y), (sx, sy) in zip(vertices, xy_svg)
             ):
                 raise RuntimeError(f"El trazado proyectado no coincide con el SVG: {idx}")
