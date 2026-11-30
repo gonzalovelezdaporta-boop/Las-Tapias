@@ -273,12 +273,12 @@ def add_tourism(db, features):
     }
 
 
-def svg_export(db, target, bounds, sources):
+def svg_export(db, target, bounds, sources, scale=100000):
     ET.register_namespace("", SVG)
     ET.register_namespace("inkscape", INK)
     left, bottom, right, top = bounds
-    # A escala 1:100 000, 100 metros del terreno ocupan 1 mm en el papel.
-    pt_per_m = 72 / (25.4 * 100)
+    base_pt_per_m = 72 / (25.4 * 100)
+    pt_per_m = base_pt_per_m * (100000 / scale)
     width_pt = f"{(right - left) * pt_per_m:.12f}"
     height_pt = f"{(top - bottom) * pt_per_m:.12f}"
     # Las dimensiones físicas y el viewBox hacen que una unidad SVG mida un punto.
@@ -289,7 +289,7 @@ def svg_export(db, target, bounds, sources):
     ET.SubElement(root, f"{{{SVG}}}title").text = "Las Tapias · Base cartográfica"
     ET.SubElement(root, f"{{{SVG}}}metadata").text = json.dumps({
         "epsg": EPSG, "origen_x_y": [left, top], "ejes_svg": ["este", "sur"],
-        "unidad_svg": "pt", "metros_por_unidad_svg": 1 / pt_per_m, "escala_nominal": 100000,
+        "unidad_svg": "pt", "metros_por_unidad_svg": 1 / pt_per_m, "escala_nominal": scale,
         "fuentes_externas": sources,
     })
 
@@ -300,6 +300,9 @@ def svg_export(db, target, bounds, sources):
 
     def svg_length(meters):
         return f"{meters * pt_per_m:.12f}"
+
+    def style_length(meters):
+        return f"{meters * base_pt_per_m:.12f}"
 
     def series(shape):
         return " ".join(f"{svg_length(x-left)},{svg_length(top-y)}" for x, y in shape.GetPoints())
@@ -326,7 +329,7 @@ def svg_export(db, target, bounds, sources):
 
     for key, (label, color, width) in LAYERS.items():
         stroke_width = SVG_STROKE_POINTS.get(key)
-        width = str(stroke_width) if stroke_width is not None else svg_length(width)
+        width = str(stroke_width) if stroke_width is not None else style_length(width)
         parent = group(root, label, key)
         layer = db.GetLayerByName(key)
         if layer is None:
@@ -341,15 +344,15 @@ def svg_export(db, target, bounds, sources):
                 destination = categories[cat]
             shape = feature.GetGeometryRef()
             mark = draw(destination, shape, color, width,
-                        f"{svg_length(100)} {svg_length(45)}" if key in {"circuitos", "limites"} else None)
+                        f"{style_length(100)} {style_length(45)}" if key in {"circuitos", "limites"} else None)
             mark.set("id", f"{key}-{feature['source_index'] if key in {'puntos', 'circuitos'} else feature.GetFID()}")
             name = str(feature["elev_m"]) + " m" if key == "relieve" else feature["name"]
             if name:
                 ET.SubElement(mark, f"{{{SVG}}}title").text = name
             if key == "localidades" and name:
                 ET.SubElement(destination, f"{{{SVG}}}text", {
-                    "x": mark.attrib["cx"], "y": mark.attrib["cy"], "dx": svg_length(55),
-                    "dy": svg_length(-55), "font-size": svg_length(145), "fill": color,
+                    "x": mark.attrib["cx"], "y": mark.attrib["cy"], "dx": style_length(55),
+                    "dy": style_length(-55), "font-size": style_length(145), "fill": color,
                 }).text = name
     ET.indent(root)
     ET.ElementTree(root).write(target, encoding="utf-8", xml_declaration=True)
