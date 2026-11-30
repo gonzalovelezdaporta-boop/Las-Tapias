@@ -42,6 +42,17 @@ LAYERS = {
 }
 
 
+SVG_STROKE_POINTS = {
+    "vialidad_rutas": 2,
+    "vialidad_principal": 1.5,
+    "vialidad_secundaria": 1,
+    "vialidad_calles": 0.5,
+    "vialidad_sendas": 0.25,
+    "hidrografia": 0.75,
+    "relieve": 0.25,
+    "limites": 0.5,
+}
+
 def reference(epsg):
     srs = osr.SpatialReference()
     srs.ImportFromEPSG(epsg)
@@ -266,10 +277,15 @@ def svg_export(db, target, bounds, sources):
     ET.register_namespace("", SVG)
     ET.register_namespace("inkscape", INK)
     left, bottom, right, top = bounds
+    view_width, view_height = right - left, top - bottom
+    width_mm, height_mm = f"{view_width / 100:g}", f"{view_height / 100:g}"
     root = ET.Element(f"{{{SVG}}}svg", {
-        "viewBox": f"0 0 {right-left} {top-bottom}",
-        "width": f"{(right-left)/100:g}mm", "height": f"{(top-bottom)/100:g}mm",
+        "viewBox": f"0 0 {view_width} {view_height}",
+        "width": f"{width_mm}mm", "height": f"{height_mm}mm",
     })
+    # El SVG usa el ajuste uniforme predeterminado del viewBox. Un punto mide 1/72 de pulgada.
+    mm_per_unit = min(float(width_mm) / view_width, float(height_mm) / view_height)
+    units_per_point = (25.4 / 72) / mm_per_unit
     ET.SubElement(root, f"{{{SVG}}}title").text = "Las Tapias · Base cartográfica"
     ET.SubElement(root, f"{{{SVG}}}metadata").text = json.dumps({
         "epsg": EPSG, "origen_x_y": [left, top], "ejes_svg": ["este", "sur"],
@@ -306,6 +322,8 @@ def svg_export(db, target, bounds, sources):
         return ET.SubElement(parent, f"{{{SVG}}}path", attrs)
 
     for key, (label, color, width) in LAYERS.items():
+        if key in SVG_STROKE_POINTS:
+            width = round(SVG_STROKE_POINTS[key] * units_per_point, 9)
         parent = group(root, label, key)
         layer = db.GetLayerByName(key)
         if layer is None:
