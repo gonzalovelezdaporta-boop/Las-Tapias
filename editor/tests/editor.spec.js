@@ -205,3 +205,29 @@ test('edita puntos, líneas y polígonos, guarda y genera un PDF A3 vectorial de
   expect(content.toString('latin1')).toContain('/FontFile2');
   expect(errors).toEqual([]);
 });
+
+test('respalda un proyecto guardado de la edición anterior antes de abrir el catálogo nuevo', async ({ page }) => {
+  await open(page);
+  const snapshotPending = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Archivo de proyecto' }).click();
+  const old = JSON.parse(await readFile(await (await snapshotPending).path(), 'utf8'));
+  delete old.catalog;
+  delete old.catalogReport;
+  old.name = 'Proyecto con cambios anteriores';
+  old.sheet.boxes.find((item) => item.type === 'title').text = 'Título guardado con cambios';
+  await upload(page, { name: 'anterior.tapias', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(old)) });
+  await page.getByRole('button', { name: 'Cerrar', exact: true }).click();
+  await page.getByRole('button', { name: 'Guardar', exact: true }).click();
+  await expect(page.getByRole('status')).toContainText('Proyecto guardado');
+  await page.reload();
+  await expect(page.getByRole('status')).toContainText('Proyecto anterior recuperado');
+  await page.getByRole('button', { name: 'Abrir edición actualizada' }).click();
+  const backupPending = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Descargar copia y abrir' }).click();
+  const backup = JSON.parse(await readFile(await (await backupPending).path(), 'utf8'));
+  expect(backup.name).toBe(old.name);
+  expect(backup.sheet.boxes.find((item) => item.type === 'title').text).toBe('Título guardado con cambios');
+  await expect(page.getByRole('status')).toContainText('57 atractivos · 4 circuitos');
+  await page.getByRole('button', { name: 'Lámina A3' }).click();
+  await expect(page.locator('#stage').getByText('Referencias')).toBeVisible();
+});

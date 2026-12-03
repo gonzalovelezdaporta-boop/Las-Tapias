@@ -843,8 +843,8 @@ function expandCatalog() {
   state.expanded.add(project().layers.findLast((l) => !l.base && l.visible)?.id);
 }
 
-function catalogSummary() {
-  const types = project().catalogReport.types;
+function catalogSummary(catalog = project()) {
+  const types = catalog.catalogReport.types;
   return (types.Point ?? 0) + ' atractivos · ' + (types.LineString ?? 0) + ' circuitos';
 }
 
@@ -861,7 +861,7 @@ function openNewCatalog() {
         state.project = catalog;
         state.selected = {};
         expandCatalog();
-      }, catalogSummary());
+      }, catalogSummary(catalog));
       $('dialog').close();
     } catch (error) {
       $('load-updated').disabled = false;
