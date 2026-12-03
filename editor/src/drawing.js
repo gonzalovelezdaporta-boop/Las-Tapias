@@ -109,7 +109,8 @@ export function symbol(cx, cy, style, select = false) {
   const fill = color(style.color, '#227762');
   const size = number(style.size, 2.15, 0.35, 25);
   const kind = style.symbol in SYMBOLS ? style.symbol : 'pin';
-  const g = svg('g', { transform: 'translate(' + fmt(cx) + ' ' + fmt(cy) + ')' });
+  const g = svg('g', { transform: 'translate(' + fmt(cx) + ' ' + fmt(cy) + ')',
+    opacity: number(style.opacity, 1, 0, 1) });
   if (kind === 'original' && style.icon) {
     g.append(graphic(style.icon, -size, -size, size * 2, size * 2, style.tintIcon ? fill : undefined));
   } else if (kind === 'pin' || kind === 'dot') {

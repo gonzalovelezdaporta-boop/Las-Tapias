@@ -72,6 +72,18 @@ test('edita puntos, líneas y polígonos, guarda y genera un PDF A3 vectorial de
     await expect(page.locator('#stage [data-vertex]').first()).toBeVisible();
   }
 
+  const handle = page.locator('#stage [data-vertex="0"]');
+  const handleBounds = await handle.boundingBox();
+  const x = handleBounds.x + handleBounds.width / 2;
+  const y = handleBounds.y + handleBounds.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 18, y - 12, { steps: 5 });
+  await page.mouse.up();
+  await expect(page.getByLabel('Longitud')).not.toHaveValue('-65.071');
+  await page.getByRole('button', { name: 'Deshacer' }).click();
+  await expect(page.getByLabel('Longitud')).toHaveValue('-65.071');
+
   await page.getByLabel('Grosor (pt)').fill('2.5');
   await page.getByLabel('Grosor (pt)').press('Tab');
   await page.getByRole('button', { name: 'Deshacer' }).click();

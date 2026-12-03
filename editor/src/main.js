@@ -347,6 +347,8 @@ function renderMapProps(panel) {
           '': 'Elegí un elemento', ...Object.fromEntries(l.features.map((item, i) => [item.id, item.name || 'Elemento ' + (i + 1)])),
         }) : ''))) +
     styleControls({ ...effective, ...target.style }) +
+    (f?.feature.style?.iconRef ? section('Símbolo original',
+      '<p class="hint source-ref">' + escape(f.feature.style.iconRef) + '</p>') : '') +
     (f && xy ? section('Geometría',
       (coords.length > 1 ? qty('vertex', 'Vértice', index + 1, 1, coords.length, 1) : '') +
       pair(field('lon','Longitud','number',xy[0],{min:-180,max:180,step:'any'}),

@@ -91,6 +91,7 @@ button:disabled{opacity:.36;cursor:default}
 .field span{line-height:1.2}
 .field input:not([type=checkbox]), textarea,.field select,#new-component,.legend-editor input{border:1px solid #d7e3da;border-radius:6px;min-width:0;width:100%;background:#fff;padding:7px 7px}
 .field input[type=color]{height:33px;padding:2px 4px;cursor:pointer}
+.source-ref{overflow-wrap:anywhere}
 .field textarea{min-height:65px;resize:vertical}
 .field-pair{display:grid;grid-template-columns:1fr 1fr;gap:9px}
 .field-pair .field{justify-content:flex-end}
