@@ -1,0 +1,321 @@
+import { PAGE, PALETTES, SYMBOLS, geometryCoordinates, toMap, walk } from './model.js';
+import { sanitizeSvg } from './import.js';
+
+const NS = 'http://www.w3.org/2000/svg';
+const XLINK = 'http://www.w3.org/1999/xlink';
+let clipIndex = 0;
+const FONT = 'Liberation Sans';
+const PT = 25.4 / 72;
+const projected = new WeakMap();
+const boundsByGeometry = new WeakMap();
+export function svg(tag, attrs = {}, children = []) {
+  const el = document.createElementNS(NS, tag);
+  for (const [key, value] of Object.entries(attrs)) {
+    if (value !== undefined && value !== null) el.setAttribute(key, String(value));
+  }
+  el.append(...children);
+  return el;
+}
+const number = (value, fallback, min = 0, max = 1000) =>
+  Number.isFinite(+value) ? Math.max(min, Math.min(max, +value)) : fallback;
+const color = (value, fallback) => /^#[a-f0-9]{6}$/i.test(value) ? value : fallback;
+const fmt = (n) => Number(n.toFixed(3));
+
+export function projection(bounds, w, h) {
+  const [left, bottom, right, top] = bounds;
+  const scale = Math.min(w / Math.max(right - left, 1), h / Math.max(top - bottom, 1));
+  const padX = (w - (right - left) * scale) / 2;
+  const padY = (h - (top - bottom) * scale) / 2;
+  return {
+    scale,
+    position: ([x, y]) => [(x - left) * scale + padX, (top - y) * scale + padY],
+    inverse: ([x, y]) => [(x - padX) / scale + left, top - (y - padY) / scale],
+  };
+}
+function geomProject(g) {
+  const old = projected.get(g);
+  if (old) return old;
+  const map = (coordinates) => typeof coordinates[0] === 'number' ? toMap(coordinates) : coordinates.map(map);
+  const result = g.type === 'GeometryCollection'
+    ? { type: g.type, geometries: g.geometries.map(geomProject) }
+    : { type: g.type, coordinates: map(g.coordinates) };
+  projected.set(g, result);
+  const bounds = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const [x, y] of geometryCoordinates(result)) {
+    bounds[0] = Math.min(bounds[0], x);
+    bounds[1] = Math.min(bounds[1], y);
+    bounds[2] = Math.max(bounds[2], x);
+    bounds[3] = Math.max(bounds[3], y);
+  }
+  boundsByGeometry.set(result, bounds);
+  return result;
+}
+export const invalidateGeometry = (g) => projected.delete(g);
+
+function label(x, y, text, style = {}) {
+  const el = svg('text', { x, y, 'font-family': style.font === 'Liberation Serif' ? style.font : FONT, 'font-size': style.size ?? 3,
+    'font-weight': style.bold ? 'bold' : 'normal', 'text-anchor': style.anchor ?? 'start',
+    fill: color(style.color, '#24453a') });
+  el.textContent = text;
+  return el;
+}
+const pictos = {
+  pin: 'M0 7C-2 3-7 0-7-4A7 7 0 0 1 7-4C7 0 2 3 0 7ZM0-6a2 2 0 1 0 0 4a2 2 0 1 0 0-4',
+  dining: 'M-5-7v6q0 2 2 2t2-2v-6M-3-7V7M4 7V-7q4 2 3 7H4',
+  mountain: 'M-8 6-3-3 0 1 4-7 9 6ZM2-3l2 2 2-2',
+  bed: 'M-8 6V-6m0 9H8v3M-8 0H5q3 0 3 3M-6-3h3v3',
+  museum: 'M-8-3 0-8 8-3ZM-8 6H8M-5-2v7M0-2v7M5-2v7',
+  basket: 'M-8-1H8L5 6H-5ZM-5-1 0-6 5-1M-2 1v3m4-3v3',
+  bike: 'M-5 0a4 4 0 1 0 0 8a4 4 0 1 0 0-8M6 0a4 4 0 1 0 0 8a4 4 0 1 0 0-8M-5 4-1-3l4 7-8 0M3 4 6-5H3',
+  chapel: 'M-7 7V0L0-6l7 6v7ZM-2 7V2h4v5M0-6v-4m-2 2h4',
+  wine: 'M-5-7H5v3q0 5-5 5t-5-5ZM0 1v6m-4 0h8',
+  olive: 'M-7 7 7-7M-3 3Q-9 4-8-2q6-2 5 5M1-1q-4-7 3-8q2 6-3 8M1-1q5 0 8-4 2 7-8 4',
+};
+function graphic(asset, x, y, w, h, tint) {
+  if (asset?.svg) {
+    try {
+      const parsed = new DOMParser().parseFromString(sanitizeSvg(asset.svg), 'image/svg+xml').documentElement;
+      const imported = document.importNode(parsed, true);
+      imported.setAttribute('x', x);
+      imported.setAttribute('y', y);
+      if (!imported.hasAttribute('viewBox')) {
+        imported.setAttribute('viewBox', '0 0 ' + (parseFloat(parsed.getAttribute('width')) || 24)
+          + ' ' + (parseFloat(parsed.getAttribute('height')) || 24));
+      }
+      imported.setAttribute('width', w);
+      imported.setAttribute('height', h);
+      imported.setAttribute('overflow', 'hidden');
+      if (tint) {
+        imported.setAttribute('fill', tint);
+        for (const el of imported.querySelectorAll('[fill],[stroke]')) {
+          for (const prop of ['fill', 'stroke']) if (el.hasAttribute(prop) && el.getAttribute(prop) !== 'none') {
+            el.setAttribute(prop, tint);
+          }
+        }
+      }
+      return imported;
+    } catch {
+      return svg('g');
+    }
+  }
+  if (/^data:image\/(png|jpeg|webp);base64,[a-zA-Z\d+/=]+$/.test(asset?.uri ?? '')) {
+    const image = svg('image', { x, y, width: w, height: h, preserveAspectRatio: 'xMidYMid meet', href: asset.uri });
+    image.setAttributeNS(XLINK, 'xlink:href', asset.uri);
+    return image;
+  }
+  return svg('g');
+}
+export function symbol(cx, cy, style, select = false) {
+  const fill = color(style.color, '#227762');
+  const size = number(style.size, 2.15, 0.35, 25);
+  const kind = style.symbol in SYMBOLS ? style.symbol : 'pin';
+  const g = svg('g', { transform: 'translate(' + fmt(cx) + ' ' + fmt(cy) + ')' });
+  if (kind === 'original' && style.icon) {
+    g.append(graphic(style.icon, -size, -size, size * 2, size * 2, style.tintIcon ? fill : undefined));
+  } else if (kind === 'pin' || kind === 'dot') {
+    g.append(svg('circle', { r: size, fill, stroke: '#ffffff', 'stroke-width': 0.36 }));
+    if (kind === 'pin') g.append(svg('circle', { r: size * 0.31, fill: '#ffffff' }));
+  } else {
+    g.append(svg('circle', { r: size, fill, stroke: '#ffffff', 'stroke-width': 0.32 }));
+    g.append(svg('path', { d: pictos[kind], transform: 'scale(' + size / 10.5 + ')', fill: 'none',
+      stroke: '#ffffff', 'stroke-width': 1.8, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+  }
+  if (select) g.append(svg('circle', { r: size + 0.64, fill: 'none', stroke: '#f1ae48', 'stroke-width': 0.52 }));
+  return g;
+}
+function renderGeometry(g, destination, tx, style, selected, road) {
+  const pos = (coord) => tx.position(coord).map(fmt);
+  const line = (coords) => 'M' + coords.map((coord) => pos(coord).join(',')).join('L');
+  const stroke = color(style.color, '#247661');
+  const width = number(style.width, 1.25, 0, 24) * PT;
+  const attrs = { stroke, 'stroke-width': width, opacity: number(style.opacity, 1, 0, 1),
+    'stroke-linecap': 'round', 'stroke-linejoin': 'round',
+    'stroke-dasharray': style.dash ? '1.6 1.1' : undefined };
+  const path = (d, polygon) => {
+    if (road || selected) destination.append(svg('path', { d, fill: 'none', ...attrs,
+      stroke: selected ? '#f0a938' : '#75876b', 'stroke-opacity': selected ? 1 : 0.45,
+      'stroke-width': width + (selected ? 1.25 : 0.25) }));
+    const p = svg('path', { d, ...attrs, fill: polygon ? color(style.fill, '#a7ccb2') : 'none',
+      'fill-opacity': polygon ? number(style.fillOpacity, 0.65, 0, 1) : undefined,
+      'fill-rule': polygon ? 'evenodd' : undefined });
+    destination.append(p);
+  };
+  switch (g.type) {
+    case 'Point': destination.append(symbol(...pos(g.coordinates), style, selected)); break;
+    case 'MultiPoint': for (const item of g.coordinates) destination.append(symbol(...pos(item), style, selected)); break;
+    case 'LineString': path(line(g.coordinates), false); break;
+    case 'MultiLineString': for (const item of g.coordinates) path(line(item), false); break;
+    case 'Polygon': path(g.coordinates.map((item) => line(item) + 'Z').join(''), true); break;
+    case 'MultiPolygon': for (const item of g.coordinates) path(item.map((ring) => line(ring) + 'Z').join(''), true); break;
+    case 'GeometryCollection': for (const item of g.geometries) renderGeometry(item, destination, tx, style, selected, road); break;
+  }
+}
+export function drawMap(project, bounds, w, h, selection = {}, interactive = false) {
+  const tx = projection(bounds, w, h);
+  const group = svg('g', { 'data-map': 'true' });
+  const [left, top] = tx.inverse([0, 0]);
+  const [right, bottom] = tx.inverse([w, h]);
+  const pad = 9 / tx.scale;
+  const clip = 'encuadre-' + ++clipIndex;
+  group.append(svg('defs', {}, [svg('clipPath', { id: clip }, [svg('rect', { width: w, height: h })])]));
+  const scene = svg('g', { 'clip-path': 'url(#' + clip + ')' });
+  group.append(scene);
+  const palette = PALETTES[project.sheet.palette] ?? PALETTES.serrana;
+  scene.append(svg('rect', { width: w, height: h, fill: palette.land }));
+  const candidates = [];
+  const toolNodes = [];
+  walk(project.layers, (l, state) => {
+    if (!state.visible || !l.features.length) return;
+    const layerNode = svg('g', { 'data-layer': l.id });
+    scene.append(layerNode);
+    for (const f of l.features) {
+      if (f.visible === false) continue;
+      const style = { ...state.style, ...f.style };
+      const g = geomProject(f.geometry);
+      const [west, south, east, north] = boundsByGeometry.get(g);
+      if (east < left - pad || west > right + pad || north < bottom - pad || south > top + pad) continue;
+      const selected = interactive && selection.feature === f.id;
+      const featureNode = interactive
+        ? svg('g', { 'data-feature': f.id, 'data-locked': state.locked ? 'true' : undefined,
+          'pointer-events': state.locked ? 'none' : undefined })
+        : layerNode;
+      if (interactive) layerNode.append(featureNode);
+      renderGeometry(g, featureNode, tx, style, selected, l.key?.startsWith('vialidad_'));
+      if (style.labels && f.name) {
+        const coords = geometryCoordinates(g);
+        const xy = tx.position(coords[Math.floor(coords.length / 2)]);
+        candidates.push({ f, style, xy, selected, locked: state.locked });
+      }
+      if (selected && !state.locked) {
+        for (const [index, point] of geometryCoordinates(g).entries()) {
+          const [cx, cy] = tx.position(point);
+          toolNodes.push(svg('circle', { cx, cy, r: 1.19, fill: '#ffffff', stroke: '#cb7b14',
+            'stroke-width': 0.53, 'data-vertex': index, 'data-feature': f.id }));
+        }
+      }
+    }
+  });
+  const used = [];
+  candidates.sort((a, b) => (+b.selected - +a.selected) || (number(b.style.priority, 0, -100, 100) - number(a.style.priority, 0, -100, 100)));
+  const labels = svg('g', { 'data-labels': true });
+  for (const { f, style, xy, selected, locked } of candidates) {
+    const size = number(style.labelSize, 2.7, 0.8, 25);
+    const x = xy[0] + number(style.labelX, 2.1, -500, 500);
+    const y = xy[1] + number(style.labelY, -1.6, -500, 500);
+    const box = [x, y - size, x + f.name.length * size * 0.48, y + size * 0.26];
+    if (x < 0 || y < 0 || x > w || y > h) continue;
+    if (!selected && style.priority !== 100 &&
+      used.some((r) => r[0] < box[2] && r[2] > box[0] && r[1] < box[3] && r[3] > box[1])) continue;
+    used.push(box);
+    const element = label(x, y, f.name, { ...style, size, color: style.labelColor });
+    if (interactive && !locked) {
+      element.setAttribute('data-label', f.id);
+      element.setAttribute('data-feature', f.id);
+    }
+    labels.append(element);
+  }
+  scene.append(labels, ...toolNodes);
+  return { group, tx };
+}
+
+export function legendLayers(project, b) {
+  const list = [];
+  walk(project.layers, (l, state) => {
+    if (!state.base && state.visible && l.features.some((f) => f.visible !== false)) list.push(l);
+  });
+  const order = b.legendOrder ?? [];
+  const ranked = new Map(order.map((key, i) => [key, i]));
+  return list.sort((a, b) => (ranked.get(a.id) ?? order.length) - (ranked.get(b.id) ?? order.length))
+    .filter((l) => !b.legendHidden?.includes(l.id));
+}
+export function renderSheet(project, selected, edit = false) {
+  const root = svg('svg', { viewBox: '0 0 420 297', width: '420mm', height: '297mm',
+    'font-family': FONT, role: 'img', 'aria-label': 'Lámina A3 horizontal' });
+  root.append(svg('rect', { width: PAGE.w, height: PAGE.h, fill: '#ffffff' }));
+  for (const b of project.sheet.boxes) {
+    if (b.hidden) continue;
+    const g = svg('g', { transform: 'translate(' + b.x + ' ' + b.y + ')',
+      'data-box': edit ? b.id : undefined, opacity: number(b.opacity, 1, 0, 1) });
+    if (b.type === 'map') {
+      g.append(drawMap(project, b.bounds || project.view, b.w, b.h).group);
+    } else if (b.type === 'legend') {
+      const entries = legendLayers(project, b);
+      const font = Math.min(number(b.fontSize, 3.6, 1, 25), b.h / (entries.length + 3) / 1.36);
+      g.append(svg('rect', { width: b.w, height: b.h, rx: 1.2, fill: color(b.fill, '#ffffff') }),
+        svg('rect', { width: b.w, height: 0.85, fill: color(b.color, '#24453a') }),
+        label(3, font * 2.35, b.title || 'Referencias', { size: font * 1.42, bold: true, color: b.color, font: b.font }));
+      const clip = 'leyenda-' + ++clipIndex;
+      g.append(svg('defs', {}, [svg('clipPath', { id: clip }, [svg('rect', { width: b.w, height: b.h })])]));
+      const items = svg('g', { 'clip-path': 'url(#' + clip + ')' });
+      g.append(items);
+      entries.forEach((l, i) => {
+        const y = font * (3.95 + i * 1.38);
+        const first = l.features.find((f) => f.visible !== false);
+        const style = { ...l.style, ...first?.style, size: font * 0.37 };
+        if (first?.geometry.type.includes('Line')) items.append(svg('line', {
+          x1: 4, y1: y - 0.95, x2: 9, y2: y - 0.95,
+          stroke: color(style.color, '#277865'), 'stroke-width': 0.72,
+        }));
+        else if (first?.geometry.type.includes('Polygon')) items.append(svg('rect', {
+          x: 4.2, y: y - font * 0.75, width: 4.1, height: font * 0.76, fill: color(style.fill, '#a7ccb2'),
+          stroke: color(style.color, '#277865'), 'stroke-width': 0.3,
+        }));
+        else items.append(symbol(6.4, y - 0.95, style));
+        items.append(label(11, y, b.legendNames?.[l.id] ?? l.name, { size: font, color: b.color, font: b.font }));
+      });
+    } else if (b.type === 'image') {
+      g.append(graphic(b.asset, 0, 0, b.w, b.h));
+    } else if (b.type === 'north') {
+      g.append(label(b.w / 2, b.h * 0.27, 'N', { size: b.h * 0.26, bold: true, anchor: 'middle', color: b.color }),
+        svg('path', { d: 'M' + b.w / 2 + ' ' + b.h * 0.34 + 'L' + b.w * 0.18 + ' ' + b.h * 0.88 +
+          'L' + b.w / 2 + ' ' + b.h * 0.76 + 'L' + b.w * 0.82 + ' ' + b.h * 0.88 + 'Z',
+        fill: color(b.color, '#24453a') }));
+    } else if (b.type === 'scale') {
+      const map = project.sheet.boxes.find((item) => item.type === 'map' && !item.hidden);
+      if (map) {
+        const tx = projection(map.bounds || project.view, map.w, map.h);
+        const raw = b.w * 0.83 / tx.scale;
+        const unit = 10 ** Math.floor(Math.log10(raw));
+        const length = [5, 2, 1].find((n) => unit * n <= raw) * unit;
+        const width = length * tx.scale;
+        const ink = color(b.color, '#24453a');
+        g.append(svg('rect', { x: 0, y: b.h * 0.67, width: width / 2, height: 1.15, fill: ink }),
+          svg('rect', { x: width / 2, y: b.h * 0.67, width: width / 2, height: 1.15,
+            fill: '#ffffff', stroke: ink, 'stroke-width': 0.23 }),
+          label(0, b.h * 0.55, '0', { size: b.h * 0.32, color: ink }),
+          label(width, b.h * 0.55, length >= 1000 ? length / 1000 + ' km' : length + ' m',
+            { size: b.h * 0.32, anchor: 'end', color: ink }));
+      }
+    } else if (b.type === 'rect') {
+      g.append(svg('rect', { width: b.w, height: b.h, fill: color(b.fill, '#ffffff'),
+        stroke: color(b.color, '#24453a'), 'stroke-width': 0.38 }));
+    } else {
+      const font = number(b.fontSize, 5, 1, 36);
+      const clip = 'texto-' + ++clipIndex;
+      g.append(svg('defs', {}, [svg('clipPath', { id: clip }, [svg('rect', { width: b.w, height: b.h })])]));
+      const block = svg('g', { 'clip-path': 'url(#' + clip + ')' });
+      for (const [i, line] of String(b.text ?? '').split('\n').entries()) {
+        block.append(label(0.3, font * (0.94 + i * 1.23), line, { size: font, bold: b.bold, color: b.color, font: b.font }));
+      }
+      g.append(block);
+    }
+    if (edit) {
+      g.append(svg('rect', { width: b.w, height: b.h, fill: 'transparent',
+        stroke: b.id === selected ? '#e09e35' : 'none', 'stroke-width': 0.65, 'data-box': b.id }));
+      if (b.id === selected) g.append(svg('rect', { x: b.w - 1.65, y: b.h - 1.65, width: 3.3, height: 3.3,
+        fill: '#e09e35', stroke: '#ffffff', 'stroke-width': 0.4, 'data-resize': b.id }));
+    }
+    root.append(g);
+  }
+  if (edit) {
+    const mask = svg('g', { 'pointer-events': 'none', fill: 'none', stroke: '#76a9a5',
+      'stroke-opacity': 0.73, 'stroke-width': 0.36, 'stroke-dasharray': '2.3 2' });
+    if (project.sheet.guides) {
+      const m = number(project.sheet.margin, 10, 0, 100);
+      mask.append(svg('rect', { x: m, y: m, width: 420 - 2 * m, height: 297 - 2 * m }));
+    }
+    if (project.sheet.folds) mask.append(svg('path', { d: 'M105 0V297M210 0V297M315 0V297M0 148.5H420' }));
+    root.append(mask);
+  }
+  return root;
+}

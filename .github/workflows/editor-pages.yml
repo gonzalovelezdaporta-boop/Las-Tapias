@@ -1,0 +1,53 @@
+name: Editor cartográfico · GitHub Pages
+
+on:
+  push:
+    branches: [editor-mapa-turistico]
+    paths: ['editor/**', '.github/workflows/editor-pages.yml', 'datos/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: editor-pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: editor
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: editor/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm test
+        env:
+          KMZ_ORIGINAL_REF: origin/main
+      - run: npm run build
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: editor/dist
+  deploy:
+    if: github.ref == 'refs/heads/editor-mapa-turistico'
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v5
+      - name: Publicar
+        id: deployment
+        uses: actions/deploy-pages@v4
