@@ -2,13 +2,15 @@ import proj4 from 'proj4';
 
 export const PAGE = { w: 420, h: 297 };
 export const DEFAULT_BOX = [291700, 6431500, 311700, 6469050];
-const LOCAL_BOX = [292000, 6453600, 311520, 6468340];
+const LOCAL_BOX = [291980, 6453900, 311460, 6468390];
+export const CATALOG_VERSION = 'KMZ 2026-12-03';
 export const PROJECT_KEY = 'las-tapias-editor-v1';
 export const BASE_STYLES = {
-  bandas_relieve: ['Masas de relieve', '#83aa82', 0, 1, '#bcd6a8'],
-  relieve: ['Relieve', '#779974', 0.25, 0.32],
-  agua_superficies: ['Superficies de agua', '#73b7c9', 0.45, 1, '#a4dce6'],
-  hidrografia: ['Ríos y arroyos', '#63b7cd', 0.75, 0.92],
+  bandas_relieve: ['Masas de relieve', '#83aa82', 0, 1, '#c4dfb1'],
+  textura_monte: ['Monte serrano · trama ilustrativa', '#309c8c', 0, 0.87],
+  relieve: ['Curvas de nivel', '#619976', 0.25, 0.17],
+  agua_superficies: ['Superficies de agua', '#67b5cd', 0.55, 1, '#85d1e8'],
+  hidrografia: ['Ríos y arroyos', '#85d1e8', 0.75, 0.97],
   limites: ['Límites', '#8e8c76', 0.5, 0.59],
   vialidad_sendas: ['Senderos', '#f8f6e4', 0.25, 0.86],
   vialidad_calles: ['Calles y accesos', '#fff9e8', 0.5, 1],
@@ -18,7 +20,7 @@ export const BASE_STYLES = {
   localidades: ['Localidades', '#223b31', 0.5, 1],
 };
 export const SYMBOLS = {
-  pin: 'Pin', dot: 'Círculo', dining: 'Gastronomía', mountain: 'Naturaleza',
+  pin: 'Pin', dot: 'Círculo', grove: 'Copas ilustrativas', dining: 'Gastronomía', mountain: 'Naturaleza',
   bed: 'Alojamiento', museum: 'Cultura', basket: 'Productos', bike: 'Bicicleta',
   chapel: 'Capilla', wine: 'Vino', olive: 'Olivo', original: 'Original importado',
 };
@@ -29,6 +31,7 @@ export const CATEGORY_SYMBOL = {
   'CAMINO DEL VINO': 'wine', 'CAMINO DEL OLIVO': 'olive',
 };
 export const PALETTES = {
+  yilan: { name: 'Serrana ilustrada', land: '#fcfdf7', green: '#40996f', water: '#85d1e8', surface: '#85d1e8', road: '#fffdf1', boundary: '#8a9278', canopy: '#309c8c' },
   serrana: { name: 'Serrana', land: '#edf2d9', green: '#779974', water: '#63b7cd', surface: '#a4dce6', road: '#fff8e0', boundary: '#8e8c76' },
   fresca: { name: 'Verde y agua', land: '#e1efe4', green: '#5e9784', water: '#4e9db7', surface: '#a8d8e7', road: '#fffdf0', boundary: '#748873' },
   papel: { name: 'Tinta cálida', land: '#f1e7ce', green: '#a48b6d', water: '#7297a7', surface: '#aed3d7', road: '#fff9e8', boundary: '#8f786b' },
@@ -119,25 +122,41 @@ export function extent(layers, onlyVisible = true) {
   });
   return bounds.every(Number.isFinite) ? bounds : null;
 }
-export function makeProject(tourism, base) {
-  const categories = new Map();
-  for (const item of tourism.features) {
+function legacyArchive(tourism, original) {
+  const names = new Map();
+  walk([tourism], (l) => {
+    for (const f of l.features) {
+      const key = JSON.stringify([l.name, f.name, f.geometry.type]);
+      names.set(key, (names.get(key) ?? 0) + 1);
+    }
+  });
+  const archive = layer('Archivo · catálogo anterior', { visible: false, locked: true, children: [] });
+  for (const item of original.features) {
     const p = item.properties;
-    const category = p.category || 'Atractivos';
-    if (!categories.has(category)) categories.set(category, layer(category, {
-      style: { symbol: CATEGORY_SYMBOL[category] || 'pin', labels: false, size: 2.1, width: 1.5 },
-    }));
-    const color = p.source_style?.match(/-([0-9A-F]{6})(?:-|$)/i)?.[1];
-    const l = categories.get(category);
-    if (color && !l.style.color) l.style.color = '#' + color;
-    l.features.push(feature(item.geometry, p, color ? { color: '#' + color, originalStyle: p.source_style } : {}));
+    const key = JSON.stringify([p.category, p.name, item.geometry.type]);
+    if (names.get(key) > 0) {
+      names.set(key, names.get(key) - 1);
+      continue;
+    }
+    let group = archive.children.find((l) => l.name === p.category);
+    if (!group) {
+      group = layer(p.category, { style: { symbol: CATEGORY_SYMBOL[p.category] || 'pin' } });
+      archive.children.push(group);
+    }
+    const rgb = p.source_style?.match(/-([0-9A-F]{6})(?:-|$)/i)?.[1];
+    group.features.push(feature(item.geometry, p, { originalStyle: p.source_style, color: rgb ? '#' + rgb : '#277865' }));
   }
+  return archive;
+}
+
+export function makeProject(tourism, base, original, report) {
   const background = Object.entries(BASE_STYLES).map(([key, [name, color, width, opacity, fill]]) =>
     layer(name, { key, base: true, style: {
-      color, width, opacity, fill: fill ?? color, size: 1.15, labelSize: 2.3,
+      color, width, opacity, fill: fill ?? color, size: key === 'textura_monte' ? 2 : 1.15, labelSize: 2.3,
+      symbol: key === 'textura_monte' ? 'grove' : 'pin',
       labels: key === 'localidades', dash: key === 'limites' || key === 'vialidad_sendas',
     } }));
-  const bandColors = ['#edf2d9', '#dfebcb', '#cfe2b6', '#b7d4a6', '#a2c69b', '#8dbb9e'];
+  const bandColors = ['#e7efc7', '#d8e9bc', '#c4dfb1', '#b3d8a7', '#a5cfa0', '#91c29c'];
   const byKey = new Map(background.map((l) => [l.key, l]));
   for (const item of base.features) {
     const style = item.properties.layer === 'bandas_relieve'
@@ -146,21 +165,21 @@ export function makeProject(tourism, base) {
     byKey.get(item.properties.layer)?.features.push(feature(item.geometry, item.properties, style));
   }
   return {
-    version: 1, name: 'Plano turístico de Las Tapias',
+    version: 1, name: 'Plano turístico de Las Tapias', catalog: CATALOG_VERSION, catalogReport: report,
     layers: [layer('Mapa base', { base: true, locked: true, children: background }),
-      layer('Turismo · Las Tapias', { children: [...categories.values()] })],
+      legacyArchive(tourism, original), tourism],
     view: [...LOCAL_BOX],
-    sheet: { margin: 10, folds: true, guides: true, palette: 'serrana',
+    sheet: { margin: 10, folds: true, guides: true, palette: 'yilan',
       boxes: [
-        box('title', 13, 10, 394, 18, { text: 'Las Tapias', fontSize: 14, bold: true, font: 'Liberation Serif' }),
-        box('text', 14, 29, 393, 10, { text: 'PLANO TURÍSTICO  /  TRASLASIERRA, CÓRDOBA', fontSize: 3.7, color: '#477568' }),
+        box('title', 13, 10, 394, 18, { text: 'Las Tapias', fontSize: 14, bold: true, font: 'Liberation Serif', color: '#126f78' }),
+        box('text', 14, 29, 393, 10, { text: 'PLANO TURÍSTICO  /  TRASLASIERRA, CÓRDOBA', fontSize: 3.7, color: '#147897' }),
         box('map', 13, 44, 275, 232, { bounds: [...LOCAL_BOX] }),
-        box('legend', 300, 44, 107, 80, { title: 'Referencias', legendOrder: [], legendNames: {}, fontSize: 3.6 }),
+        box('legend', 300, 44, 107, 80, { title: 'Referencias', legendOrder: [], legendNames: {}, fontSize: 3.6, color: '#126f78' }),
         box('text', 301, 129, 106, 8, { text: 'CONTEXTO REGIONAL', fontSize: 3.4, bold: true }),
         box('map', 300, 140, 107, 136, { bounds: [...DEFAULT_BOX] }),
         box('north', 18, 50, 14, 21),
         box('scale', 20, 263, 69, 10),
-        box('text', 14, 281, 393, 6, { text: 'Inventario My Maps · © colaboradores de OpenStreetMap (ODbL) · relieve a partir de HGT', fontSize: 2.55, color: '#536b61' }),
+        box('text', 14, 281, 393, 6, { text: 'KMZ My Maps · 03/12/2026 · © colaboradores de OpenStreetMap (ODbL) · relieve a partir de HGT', fontSize: 2.55, color: '#536b61' }),
       ],
     },
   };

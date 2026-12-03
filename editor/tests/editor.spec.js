@@ -2,10 +2,11 @@ import { execFileSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import { PDFDocument } from 'pdf-lib';
+import JSZip from 'jszip';
 
 async function open(page) {
   await page.goto('/');
-  await expect(page.getByRole('status')).toContainText('55 atractivos');
+  await expect(page.getByRole('status')).toContainText('57 atractivos · 4 circuitos');
   await expect(page.locator('#stage > svg')).toBeVisible();
 }
 
@@ -16,6 +17,67 @@ async function upload(page, ...files) {
 
 const jsonFile = (name, value) => ({
   name, mimeType: 'application/geo+json', buffer: Buffer.from(JSON.stringify(value)),
+});
+
+test('el catálogo inicial reproduce el KMZ actualizado y conserva el archivo de la edición anterior', async ({ page }) => {
+  await open(page);
+  await page.getByRole('button', { name: 'Ver informe del KMZ' }).click();
+  await expect(page.getByRole('dialog')).toContainText('57 puntos · 4 líneas · 0 polígonos');
+  await expect(page.getByRole('dialog')).toContainText('57 íconos incorporados · 0 referencias');
+  await expect(page.getByRole('dialog')).toContainText('1 geometrías omitidas');
+  await page.getByRole('button', { name: 'Cerrar', exact: true }).click();
+
+  const zip = await JSZip.loadAsync(await readFile(new URL('../../TURISMO LAS TAPIAS.kmz', import.meta.url)));
+  const xml = await zip.file('doc.kml').async('text');
+  const expected = await page.evaluate((kml) => {
+    const doc = new DOMParser().parseFromString(kml, 'application/xml');
+    const get = (node, name) => node.querySelector(name)?.textContent.trim() ?? '';
+    return [...doc.querySelectorAll('Folder')].map((folder) => ({
+      name: get(folder, ':scope > name'),
+      features: [...folder.querySelectorAll(':scope > Placemark')].flatMap((f) => {
+        const node = f.querySelector('Point, LineString, Polygon');
+        if (!node) return [];
+        const styleRef = get(f, 'styleUrl');
+        const reference = doc.getElementById(styleRef.slice(1));
+        const normal = [...reference.querySelectorAll('Pair')].find((pair) => get(pair,'key') === 'normal');
+        const resolved = doc.getElementById(get(normal,'styleUrl').slice(1));
+        const icon = get(resolved,'Icon href');
+        const abgr = get(resolved,'LineStyle color');
+        const color = icon ? '#' + styleRef.split('-')[2] :
+          '#' + abgr.slice(6,8) + abgr.slice(4,6) + abgr.slice(2,4);
+        const points = get(node,'coordinates').split(/\s+/).map((part) => part.split(',').map(Number));
+        return [{ name: get(f,'name'), description: get(f,'description'), type: node.localName, reference: styleRef,
+          color, icon, coordinates: node.localName === 'Point' ? points[0] : points }];
+      }),
+    }));
+  }, xml);
+  const pending = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Archivo de proyecto' }).click();
+  const data = JSON.parse(await readFile(await (await pending).path(), 'utf8'));
+  expect(data.layers.at(-1).description).toBe('Circuitos y Sitios de interés');
+  const layers = data.layers.at(-1).children;
+  expect(layers.map((l) => l.name)).toEqual(expected.map((l) => l.name));
+  for (const [i, folder] of expected.entries()) {
+    for (const [j, reference] of folder.features.entries()) {
+      const imported = layers[i].features[j];
+      expect(imported.name).toBe(reference.name);
+      expect(imported.description).toBe(reference.description);
+      expect(imported.geometry.type).toBe(reference.type);
+      expect(imported.geometry.coordinates).toEqual(reference.coordinates);
+      expect(imported.style.color.toLowerCase()).toBe(reference.color.toLowerCase());
+      expect(imported.style.originalStyle).toBe(reference.reference);
+      if (reference.icon) {
+        expect(imported.style.iconRef).toBe(reference.icon);
+        expect(imported.style.icon.uri).toBe('data:image/png;base64,' + await zip.file(reference.icon).async('base64'));
+      }
+    }
+    expect(layers[i].features.length).toBe(folder.features.length);
+  }
+  expect(data.layers.at(-2).visible).toBe(false);
+  expect(data.layers.at(-2).children.flatMap((l) => l.features).map((f) => f.name)).toEqual([
+    'Alojamiento Boca del Río', 'POSADA EN LAS TAPIAS TRANSLASIERRAS', 'La pista karting', 'Circuito Religioso',
+  ]);
+  await expect(page.locator('#stage [data-theme-layer="textura_monte"] > g').first()).toBeAttached();
 });
 
 test('importa el KMZ original y mantiene sus carpetas, coordenadas, estilos e íconos locales', async ({ page }) => {
@@ -56,10 +118,15 @@ test('edita puntos, líneas y polígonos, guarda y genera un PDF A3 vectorial de
     name: 'prueba.kml', mimeType: 'application/vnd.google-earth.kml+xml',
     buffer: Buffer.from('<kml xmlns="http://www.opengis.net/kml/2.2"><Document><Folder><name>Sitios KML</name>' +
       '<Placemark><name>Lugar KML</name><description>Descripción de prueba</description>' +
-      '<Point><coordinates>-65.074,-31.946</coordinates></Point></Placemark></Folder></Document></kml>'),
+      '<Point><coordinates>-65.074,-31.946</coordinates></Point></Placemark>' +
+      '<Placemark><name>Área KML</name><Style><PolyStyle><color>ff55a322</color></PolyStyle></Style>' +
+      '<Polygon><outerBoundaryIs><LinearRing><coordinates>-65.073,-31.946,0 -65.073,-31.944,0 ' +
+      '-65.071,-31.944,0 -65.073,-31.946,0</coordinates></LinearRing></outerBoundaryIs></Polygon>' +
+      '</Placemark></Folder></Document></kml>'),
   });
   await expect(page.getByRole('dialog')).toContainText('3 elementos');
-  await expect(page.getByRole('dialog')).toContainText('1 elementos');
+  await expect(page.getByRole('dialog')).toContainText('2 elementos');
+  await expect(page.getByRole('dialog')).toContainText('1 polígonos');
   await page.getByRole('button', { name: 'Cerrar', exact: true }).click();
 
   for (const [name, lon] of [['Punto prueba','-65.084'], ['Línea prueba','-65.082'], ['Polígono prueba','-65.071']]) {
@@ -117,6 +184,10 @@ test('edita puntos, líneas y polígonos, guarda y genera un PDF A3 vectorial de
   expect(features[1].geometry.coordinates[0][0]).toBe(-65.082);
   expect(features[2].geometry.coordinates[0].at(-1)[0]).toBe(-65.071);
   expect(features[2].style.width).toBe(2.5);
+  const area = data.layers.at(-1).children[0].features[1];
+  expect(area.name).toBe('Área KML');
+  expect(area.geometry.type).toBe('Polygon');
+  expect(area.style.fill).toBe('#22a355');
   await upload(page, { name: 'copia.tapias', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(data)) });
   await expect(page.getByRole('dialog')).toContainText('Proyecto reabierto');
   await page.getByRole('button', { name: 'Cerrar', exact: true }).click();

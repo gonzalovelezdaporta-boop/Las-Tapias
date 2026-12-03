@@ -105,13 +105,36 @@ function graphic(asset, x, y, w, h, tint) {
   }
   return svg('g');
 }
+const canopyShapes = [
+  'M-8 2Q-10-2-6-4Q-6-8-2-7Q0-10 4-6Q8-7 9-3Q12 0 8 4Q7 8 3 7Q0 10-3 7Q-8 8-8 2Z',
+  'M-9 0Q-10-5-5-5Q-3-9 2-7Q6-8 7-4Q11-3 9 2Q10 7 5 6Q3 10-2 8Q-8 8-9 0Z',
+  'M-8 2Q-11-1-7-5Q-3-8 0-6Q3-10 6-6Q10-5 8-1Q11 3 6 6Q5 9 1 7Q-3 10-6 6Q-10 6-8 2Z',
+];
+function groveShape(fill, size, variant) {
+  const grove = svg('g', { transform: 'scale(' + size / 11 + ')' });
+  const trees = [[-5,0,.68],[3,-4,.72],[7,2,.52],[-1,4,.81]];
+  for (const [i, [x,y,scale]] of trees.entries()) {
+    grove.append(svg('path', {
+      d: canopyShapes[(i + variant) % canopyShapes.length],
+      transform: 'translate(' + x + ' ' + y + ') scale(' + scale + ')',
+      fill, 'fill-opacity': i === 2 ? 0.68 : 0.89, stroke: '#237e74',
+      'stroke-opacity': 0.32, 'stroke-width': 0.47,
+    }));
+  }
+  grove.append(svg('path', { d: 'M-7-3l1-1m-4 5 1-.4m11-7 1-.7m4 4 1-.6m-9 7 1-.8m1 3 1-.5',
+    fill: 'none', stroke: '#e9f4d0', 'stroke-width': 1, 'stroke-opacity': 0.75, 'stroke-linecap': 'round' }));
+  return grove;
+}
+
 export function symbol(cx, cy, style, select = false) {
   const fill = color(style.color, '#227762');
   const size = number(style.size, 2.15, 0.35, 25);
   const kind = style.symbol in SYMBOLS ? style.symbol : 'pin';
   const g = svg('g', { transform: 'translate(' + fmt(cx) + ' ' + fmt(cy) + ')',
     opacity: number(style.opacity, 1, 0, 1) });
-  if (kind === 'original' && style.icon) {
+  if (kind === 'grove') {
+    g.append(groveShape(fill, size, Math.max(0, Number(style.variant) || 0) % 3));
+  } else if (kind === 'original' && style.icon) {
     g.append(graphic(style.icon, -size, -size, size * 2, size * 2, style.tintIcon ? fill : undefined));
   } else if (kind === 'pin' || kind === 'dot') {
     g.append(svg('circle', { r: size, fill, stroke: '#ffffff', 'stroke-width': 0.36 }));
@@ -124,7 +147,7 @@ export function symbol(cx, cy, style, select = false) {
   if (select) g.append(svg('circle', { r: size + 0.64, fill: 'none', stroke: '#f1ae48', 'stroke-width': 0.52 }));
   return g;
 }
-function renderGeometry(g, destination, tx, style, selected, road) {
+function renderGeometry(g, destination, tx, style, selected, casing) {
   const pos = (coord) => tx.position(coord).map(fmt);
   const line = (coords) => 'M' + coords.map((coord) => pos(coord).join(',')).join('L');
   const stroke = color(style.color, '#247661');
@@ -133,8 +156,8 @@ function renderGeometry(g, destination, tx, style, selected, road) {
     'stroke-linecap': 'round', 'stroke-linejoin': 'round',
     'stroke-dasharray': style.dash ? '1.6 1.1' : undefined };
   const path = (d, polygon) => {
-    if (road || selected) destination.append(svg('path', { d, fill: 'none', ...attrs,
-      stroke: selected ? '#f0a938' : '#75876b', 'stroke-opacity': selected ? 1 : 0.45,
+    if (casing || selected) destination.append(svg('path', { d, fill: 'none', ...attrs,
+      stroke: selected ? '#f0a938' : casing, 'stroke-opacity': selected ? 1 : 0.53,
       'stroke-width': width + (selected ? 1.25 : 0.25) }));
     const p = svg('path', { d, ...attrs, fill: polygon ? color(style.fill, '#a7ccb2') : 'none',
       'fill-opacity': polygon ? number(style.fillOpacity, 0.65, 0, 1) : undefined,
@@ -148,7 +171,7 @@ function renderGeometry(g, destination, tx, style, selected, road) {
     case 'MultiLineString': for (const item of g.coordinates) path(line(item), false); break;
     case 'Polygon': path(g.coordinates.map((item) => line(item) + 'Z').join(''), true); break;
     case 'MultiPolygon': for (const item of g.coordinates) path(item.map((ring) => line(ring) + 'Z').join(''), true); break;
-    case 'GeometryCollection': for (const item of g.geometries) renderGeometry(item, destination, tx, style, selected, road); break;
+    case 'GeometryCollection': for (const item of g.geometries) renderGeometry(item, destination, tx, style, selected, casing); break;
   }
 }
 export function drawMap(project, bounds, w, h, selection = {}, interactive = false) {
@@ -169,9 +192,14 @@ export function drawMap(project, bounds, w, h, selection = {}, interactive = fal
     if (!state.visible || !l.features.length) return;
     const layerNode = svg('g', { 'data-layer': l.id });
     scene.append(layerNode);
+    if (l.key) layerNode.dataset.themeLayer = l.key;
     for (const f of l.features) {
       if (f.visible === false) continue;
       const style = { ...state.style, ...f.style };
+      if (l.key === 'textura_monte') {
+        style.size = number(style.size, 2) * number(f.properties.scale, 1, 0.2, 4);
+        style.variant = f.properties.tone;
+      }
       const g = geomProject(f.geometry);
       const [west, south, east, north] = boundsByGeometry.get(g);
       if (east < left - pad || west > right + pad || north < bottom - pad || south > top + pad) continue;
@@ -181,7 +209,10 @@ export function drawMap(project, bounds, w, h, selection = {}, interactive = fal
           'pointer-events': state.locked ? 'none' : undefined })
         : layerNode;
       if (interactive) layerNode.append(featureNode);
-      renderGeometry(g, featureNode, tx, style, selected, l.key?.startsWith('vialidad_'));
+      const casing = l.key?.startsWith('vialidad_') ? '#8da479'
+        : l.key === 'hidrografia' ? '#4aa9c1'
+        : !state.base && g.type.includes('Line') ? '#fffef4' : undefined;
+      renderGeometry(g, featureNode, tx, style, selected, casing);
       if (style.labels && f.name) {
         const coords = geometryCoordinates(g);
         const xy = tx.position(coords[Math.floor(coords.length / 2)]);
@@ -251,18 +282,26 @@ export function renderSheet(project, selected, edit = false) {
       g.append(items);
       entries.forEach((l, i) => {
         const y = font * (3.95 + i * 1.38);
-        const first = l.features.find((f) => f.visible !== false);
-        const style = { ...l.style, ...first?.style, size: font * 0.37 };
-        if (first?.geometry.type.includes('Line')) items.append(svg('line', {
-          x1: 4, y1: y - 0.95, x2: 9, y2: y - 0.95,
-          stroke: color(style.color, '#277865'), 'stroke-width': 0.72,
-        }));
-        else if (first?.geometry.type.includes('Polygon')) items.append(svg('rect', {
-          x: 4.2, y: y - font * 0.75, width: 4.1, height: font * 0.76, fill: color(style.fill, '#a7ccb2'),
-          stroke: color(style.color, '#277865'), 'stroke-width': 0.3,
-        }));
-        else items.append(symbol(6.4, y - 0.95, style));
-        items.append(label(11, y, b.legendNames?.[l.id] ?? l.name, { size: font, color: b.color, font: b.font }));
+        const visible = l.features.filter((f) => f.visible !== false);
+        const point = visible.find((f) => f.geometry.type.includes('Point'));
+        const polygon = visible.find((f) => f.geometry.type.includes('Polygon'));
+        const lines = [...new Map(visible.filter((f) => f.geometry.type.includes('Line'))
+          .map((f) => [(f.style?.color ?? l.style.color) + ':' + !!(f.style?.dash ?? l.style.dash), f])).values()].slice(0, 2);
+        const sample = (f) => ({ ...l.style, ...f?.style, size: font * 0.41 });
+        items.append(svg('rect', { x: 3, y: y - font * 0.85, width: .65, height: font * 0.94,
+          fill: color(sample(visible[0]).color, '#277865') }));
+        if (point) items.append(symbol(6.75, y - .94, sample(point)));
+        else if (polygon) items.append(svg('rect', { x: 5, y: y - font * .76, width: 3.8,
+          height: font * .76, fill: color(sample(polygon).fill, '#a7ccb2'),
+          stroke: color(sample(polygon).color, '#277865'), 'stroke-width': .28 }));
+        for (const [index, f] of lines.entries()) {
+          const style = sample(f);
+          const cy = y - .95 + (lines.length === 2 ? (index ? .52 : -.52) : 0);
+          items.append(svg('line', { x1: point || polygon ? 9.4 : 5, x2: 13, y1: cy, y2: cy,
+            stroke: color(style.color, '#277865'), 'stroke-width': .72,
+            'stroke-dasharray': style.dash ? '1.4 0.9' : undefined }));
+        }
+        items.append(label(15, y, b.legendNames?.[l.id] ?? l.name, { size: font, color: b.color, font: b.font }));
       });
     } else if (b.type === 'image') {
       g.append(graphic(b.asset, 0, 0, b.w, b.h));

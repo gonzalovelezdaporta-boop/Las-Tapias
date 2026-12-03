@@ -1,7 +1,7 @@
 import JSZip from 'jszip';
 import { CATEGORY_SYMBOL, checkGeometry, feature, layer, walk } from './model.js';
 
-const direct = (node, name) => [...node.children].find((el) => el.localName === name);
+const direct = (node, name) => node && [...node.children].find((el) => el.localName === name);
 const val = (node, name) => direct(node, name)?.textContent.trim() ?? '';
 const all = (node, name) => [...node.getElementsByTagNameNS('*', name)];
 const kmlColor = (value) => /^[\da-f]{8}$/i.test(value) ? {
@@ -68,7 +68,7 @@ function parseKml(text, name, icons, report) {
   report.unsupported += ['GroundOverlay', 'ScreenOverlay', 'NetworkLink', 'Track', 'Model']
     .reduce((sum, tag) => sum + all(xml, tag).length, 0);
   const parseContainer = (node, fallback) => {
-    const group = layer(val(node, 'name') || fallback, { visible: val(node, 'visibility') !== '0' });
+    const group = layer(val(node, 'name') || fallback, { visible: val(node, 'visibility') !== '0', description: val(node, 'description') });
     for (const child of node.children) {
       if (['Document', 'Folder'].includes(child.localName)) {
         group.children.push(parseContainer(child, 'Carpeta'));
@@ -84,6 +84,8 @@ function parseKml(text, name, icons, report) {
         const style = { ...styles.get(mapped), ...kmlStyle(direct(child, 'Style')) };
         if (reference) {
           style.originalStyle = reference;
+          const myMapsColor = reference.match(/^#icon-\d+-([0-9a-f]{6})(?:-|$)/i)?.[1];
+          if (myMapsColor && !style.color) style.color = '#' + myMapsColor;
           if (!styles.has(mapped) && !direct(child, 'Style')) report.unresolvedStyles++;
         }
         if (style.iconRef) {
@@ -216,7 +218,7 @@ async function unpackKmz(file) {
   }));
 }
 export async function importMapFile(file) {
-  const report = { file: file.name, groups: 0, features: 0, skipped: 0, icons: 0, unresolvedIcons: 0,
+  const report = { file: file.name, groups: 0, features: 0, types: {}, skipped: 0, icons: 0, unresolvedIcons: 0,
     unresolvedStyles: 0, unsupported: 0 };
   const name = file.name.replace(/\.[^.]+$/, '');
   let root;
@@ -232,6 +234,7 @@ export async function importMapFile(file) {
   walk([root], (l) => {
     report.groups++;
     report.features += l.features.length;
+    for (const f of l.features) report.types[f.geometry.type] = (report.types[f.geometry.type] ?? 0) + 1;
   });
   return { root, report };
 }

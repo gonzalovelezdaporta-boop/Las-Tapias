@@ -1,7 +1,8 @@
 import './style.css';
-import tourismRaw from '../../datos/Las_Tapias_Turismo_Datos.geojson?raw';
+import previousTourism from '../../datos/Las_Tapias_Turismo_Datos.geojson?raw';
+import catalogUrl from '../../TURISMO LAS TAPIAS.kmz?url';
 import {
-  PAGE, PALETTES, SYMBOLS, box, checkProject, extent, findFeature, findLayer, geometryCoordinates,
+  CATALOG_VERSION, PAGE, PALETTES, SYMBOLS, box, checkProject, extent, findFeature, findLayer, geometryCoordinates,
   layer, makeProject, savedProject, toMap, toWgs, walk,
 } from './model.js';
 import { importMapFile, imageAsset } from './import.js';
@@ -147,6 +148,19 @@ function download(filename, blob) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
+function showImportReport(results) {
+  reportDialog('Informe de importación', '<div class="report">' + results.map((r) =>
+      '<section><h3>' + escape(r.file) + '</h3>' +
+      (r.error ? '<p>' + escape(r.error) + '</p>' : r.project ? '<p>Proyecto reabierto con sus capas, estilos y lámina.</p>' :
+        '<p><strong>' + r.features + ' elementos</strong> en ' + r.groups +
+        ' capas y grupos. Se conservaron las geometrías, los nombres, las descripciones y los estilos compatibles.</p>' +
+        (r.types ? '<p>' + (r.types.Point ?? 0) + ' puntos · ' +
+          ((r.types.LineString ?? 0) + (r.types.MultiLineString ?? 0)) + ' líneas · ' +
+          ((r.types.Polygon ?? 0) + (r.types.MultiPolygon ?? 0)) + ' polígonos simples o múltiples.</p>' : '') +
+        '<p>' + r.icons + ' íconos incorporados · ' + r.unresolvedIcons + ' referencias de íconos con reemplazo editable · ' +
+        r.unresolvedStyles + ' referencias de estilo sin resolver.</p><p>' + r.skipped + ' geometrías omitidas · ' +
+        r.unsupported + ' objetos KML especiales fuera del alcance del editor.</p>') + '</section>').join('') + '</div>');
+}
 function selectLayer(l) {
   state.selected = { layer: l.id };
   render();
@@ -218,6 +232,20 @@ function renderLayers() {
   });
   $('layer-up').onclick = () => move(1);
   $('layer-down').onclick = () => move(-1);
+  const catalogAction = document.createElement('button');
+  catalogAction.id = 'catalog-action';
+  catalogAction.className = 'btn full catalog-action';
+  if (project().catalogReport) {
+    catalogAction.textContent = 'Ver informe del KMZ';
+    catalogAction.onclick = () => showImportReport([project().catalogReport]);
+  } else {
+    catalogAction.textContent = 'Abrir edición actualizada';
+    catalogAction.onclick = () => openNewCatalog();
+  }
+  extra.after(catalogAction);
+  for (const old of [...extra.parentNode.querySelectorAll('.catalog-action')]) {
+    if (old !== catalogAction) old.remove();
+  }
 }
 
 function field(key, text, type, value, options = {}) {
@@ -281,6 +309,7 @@ function applyPalette(name) {
     else if (l.key === 'hidrografia') l.style.color = p.water;
     else if (l.key === 'limites') l.style.color = p.boundary;
     else if (l.key === 'relieve') l.style.color = p.green;
+    else if (l.key === 'textura_monte') l.style.color = p.canopy ?? p.green;
     else if (l.key === 'bandas_relieve') {
       for (const f of l.features) {
         const mix = Math.max(0,Math.min(.7, (f.properties.elev_m-460)/840));
@@ -710,14 +739,7 @@ $('files').onchange = async (event) => {
       });
       if (roots.length && !restored) fit(roots);
     }
-    reportDialog('Informe de importación', '<div class="report">' + results.map((r) =>
-      '<section><h3>' + escape(r.file) + '</h3>' +
-      (r.error ? '<p>' + escape(r.error) + '</p>' : r.project ? '<p>Proyecto reabierto con sus capas, estilos y lámina.</p>' :
-        '<p><strong>' + r.features + ' elementos</strong> en ' + r.groups +
-        ' capas y grupos. Se conservaron las geometrías, los nombres, las descripciones y los estilos compatibles.</p>' +
-        '<p>' + r.icons + ' íconos incorporados · ' + r.unresolvedIcons + ' referencias de íconos con reemplazo editable · ' +
-        r.unresolvedStyles + ' referencias de estilo sin resolver.</p><p>' + r.skipped + ' geometrías omitidas · ' +
-        r.unsupported + ' objetos KML especiales fuera del alcance del editor.</p>') + '</section>').join('') + '</div>');
+    showImportReport(results);
     status('Importación terminada');
   } finally {
     state.busy = false;
@@ -804,20 +826,61 @@ document.addEventListener('keydown', (event) => {
 });
 
 new ResizeObserver(() => { if (project() && !state.drag) nextDraw(); }).observe(stage);
+async function loadCatalog() {
+  const [base, kmz] = await Promise.all([
+    fetch(import.meta.env.BASE_URL + 'datos/base.geojson'),
+    fetch(catalogUrl),
+  ]);
+  if (!base.ok || !kmz.ok) throw new Error('No se pudieron cargar la base y el KMZ de Las Tapias');
+  const archive = new File([await kmz.blob()], 'TURISMO LAS TAPIAS.kmz', {
+    type: 'application/vnd.google-earth.kmz',
+  });
+  const { root, report } = await importMapFile(archive);
+  return makeProject(root, await base.json(), JSON.parse(previousTourism), report);
+}
+
+function expandCatalog() {
+  state.expanded.add(project().layers.findLast((l) => !l.base && l.visible)?.id);
+}
+
+function catalogSummary() {
+  const types = project().catalogReport.types;
+  return (types.Point ?? 0) + ' atractivos · ' + (types.LineString ?? 0) + ' circuitos';
+}
+
+function openNewCatalog() {
+  reportDialog('Abrir edición actualizada', '<div class="report"><p>Se descargará una copia del proyecto actual. ' +
+    'La nueva lámina empezará con el KMZ del 3 de diciembre. Podés recuperar tus cambios importando la copia.</p>' +
+    '<button id="load-updated" class="btn primary">Descargar copia y abrir</button></div>');
+  $('load-updated').onclick = async () => {
+    $('load-updated').disabled = true;
+    try {
+      const catalog = await loadCatalog();
+      download('Las-Tapias-respaldo.tapias', new Blob([JSON.stringify(project())], { type: 'application/json' }));
+      edit(() => {
+        state.project = catalog;
+        state.selected = {};
+        expandCatalog();
+      }, catalogSummary());
+      $('dialog').close();
+    } catch (error) {
+      $('load-updated').disabled = false;
+      status(error.message);
+    }
+  };
+}
+
 async function start() {
   status('Cargando cartografía…');
   try {
     const saved = await savedProject().catch(() => null);
-    if (checkProject(saved)) state.project = saved;
-    else {
-      const result = await fetch(import.meta.env.BASE_URL + 'datos/base.geojson');
-      if (!result.ok) throw new Error('No se pudo abrir la cartografía de Las Tapias');
-      state.project = makeProject(JSON.parse(tourismRaw), await result.json());
-    }
-    state.expanded.add(project().layers.find((l) => !l.base)?.id);
+    const recovered = checkProject(saved);
+    state.project = recovered ? saved : await loadCatalog();
+    expandCatalog();
     state.selected = {};
     render();
-    status(saved ? 'Proyecto recuperado' : '55 atractivos · 5 circuitos');
+    status(recovered ? (saved.catalog === CATALOG_VERSION ? 'Proyecto recuperado' :
+      'Proyecto anterior recuperado · hay un KMZ actualizado') : catalogSummary());
   } catch (error) {
     status(error.message);
     stage.textContent = error.message;
