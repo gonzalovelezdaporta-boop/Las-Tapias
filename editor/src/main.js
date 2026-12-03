@@ -376,12 +376,12 @@ function bindGlobal() {
   if ($('pick-basemap')) $('pick-basemap').onclick = basemapDialog;
 }
 function basemapDialog() {
-  const keys = ['yilan','claro','minimo','topo','fresca','papel'];
+  const keys = ['paisajistico','yilan','claro','minimo','topo','fresca','papel'];
   reportDialog('Mapas base', '<div class="map-picker"><div class="map-presets">' +
     keys.map((key) => '<button class="map-preset" data-preset="' + key + '" aria-pressed="' +
       String(project().sheet.baseMode !== 'external' && project().sheet.palette === key) +
       '"><div class="preset-preview"></div><strong>' + PALETTES[key].name +
-      '</strong><small>OpenStreetMap · relieve local</small></button>').join('') +
+      '</strong><small>' + (key === 'paisajistico' ? 'OSM · HGT · manzanas 2010' : 'OpenStreetMap · relieve local') + '</small></button>').join('') +
     '</div><form id="custom-base"><h3>Estilo propio</h3><p class="hint">Styling Wizard sobre la base local o MapLibre v8 con fondo y capas GeoJSON.</p>' +
     '<label class="field"><span>URL HTTPS del estilo</span><input type="url" id="style-url" placeholder="https://…"></label>' +
     '<label class="field"><span>Archivo de estilo JSON</span><input type="file" id="style-file" accept=".json,application/json"></label>' +

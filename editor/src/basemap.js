@@ -201,6 +201,7 @@ export function applyPalette(project, name) {
   const p = PALETTES[name];
   project.sheet.palette = name;
   project.sheet.baseMode = 'native';
+  if (name === 'paisajistico') return;
   walk(project.layers, (l) => {
     if (l.key === 'agua_superficies') Object.assign(l.style, { color: p.water, fill: p.surface });
     else if (l.key === 'hidrografia') l.style.color = p.water;

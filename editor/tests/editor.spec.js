@@ -238,7 +238,7 @@ test('respalda un proyecto guardado de la edición anterior antes de abrir el ca
 test('paletas, estilo externo, orden por arrastre y tamaño se aplican a la composición vertical', async ({ page }, info) => {
   await open(page);
   await page.getByRole('button', { name: 'Mapas base', exact:true }).click();
-  await expect(page.locator('.preset-preview svg')).toHaveCount(6);
+  await expect(page.locator('.preset-preview svg')).toHaveCount(7);
   await page.locator('[data-preset="topo"]').click();
   const consoleMap = page.locator('#stage > svg');
   await expect(consoleMap.locator('[data-theme-layer="relieve"] path').first()).toHaveAttribute('opacity','0.64');
@@ -344,4 +344,57 @@ test('paletas, estilo externo, orden por arrastre y tamaño se aplican a la comp
   expect(parsed.getPageCount()).toBe(1);
   expect(parsed.getPage(0).getWidth()).toBeCloseTo(297*72/25.4,2);
   expect(parsed.getPage(0).getHeight()).toBeCloseTo(420*72/25.4,2);
+});
+
+test('el mapa paisajístico conserva georreferenciación y catálogo al exportar y reabrir', async ({ page }, info) => {
+  await open(page);
+  const map = page.locator('#stage > svg');
+  const numbers = () => map.locator('[data-point-number]').evaluateAll((nodes) => nodes.map((n) => n.textContent));
+  const before = await numbers();
+  const originalLayers = await page.locator('#layer-tree [data-layer-id]').evaluateAll((nodes) =>
+    nodes.map((n) => n.dataset.layerId));
+  const cycling = await page.locator('.layer-name').filter({ hasText:'CIRCUITOS CICLISTAS' })
+    .evaluate((el) => el.closest('[data-layer-id]').dataset.layerId);
+  const route = map.locator('[data-layer="' + cycling + '"] path[stroke="#fffef4"]').first();
+  const routes = await route.getAttribute('d');
+  await page.getByRole('button', { name:'Mapas base', exact:true }).click();
+  await expect(page.locator('[data-preset="paisajistico"] [data-landscape-relief]')).toBeAttached();
+  await page.locator('[data-preset="paisajistico"]').click();
+  await expect(map.locator('[data-landscape-relief]')).toBeAttached();
+  await expect(map.locator('[data-landscape-blocks] path').first()).toBeAttached();
+  await expect(map.locator('[data-theme-layer="textura_monte"]')).toHaveCount(0);
+  await expect(route).toHaveAttribute('d',routes);
+  expect(await numbers()).toEqual(before);
+  expect(await page.locator('#layer-tree [data-layer-id]').evaluateAll((nodes) =>
+    nodes.map((n) => n.dataset.layerId))).toEqual(originalLayers);
+  await page.screenshot({ path:info.outputPath('Las_Tapias_Paisajistico.png') });
+
+  await page.getByRole('button', { name:'Guardar', exact:true }).click();
+  await expect(page.getByRole('status')).toContainText('Proyecto guardado');
+  await page.reload();
+  await expect(page.getByRole('status')).toContainText('Proyecto recuperado');
+  await expect(map.locator('[data-landscape-relief]')).toBeAttached();
+
+  await page.getByRole('button', { name:'Lámina A3' }).click();
+  await expect(map.locator('[data-landscape-relief]')).toBeAttached();
+  await expect(map.getByText('Manzanas censales 2010', {exact:false})).toBeVisible();
+  await expect(map.locator('[data-reference-number]')).toHaveCount(57);
+  const pending = page.waitForEvent('download');
+  await page.getByRole('button', { name:'Exportar PDF' }).click();
+  const download = await pending;
+  await download.saveAs(info.outputPath('Las_Tapias_Paisajistico_A3.pdf'));
+  const pdf = await PDFDocument.load(await readFile(await download.path()));
+  expect(pdf.getPageCount()).toBe(1);
+  expect(pdf.getPage(0).getWidth()).toBeCloseTo(297*72/25.4,2);
+  expect(pdf.getPage(0).getHeight()).toBeCloseTo(420*72/25.4,2);
+  expect(pdf.context.enumerateIndirectObjects().some(([,object]) =>
+    /\/Subtype\s*\/Image/.test(String(object.dict)) &&
+    /\/Width\s+660\b/.test(String(object.dict)) &&
+    /\/Height\s+1236\b/.test(String(object.dict)))).toBe(true);
+
+  await page.getByRole('button', { name:'Mapa', exact:true }).click();
+  await page.getByRole('button', { name:'Mapas base', exact:true }).click();
+  await page.locator('[data-preset="yilan"]').click();
+  await expect(map.locator('[data-landscape-relief]')).toHaveCount(0);
+  expect(await numbers()).toEqual(before);
 });

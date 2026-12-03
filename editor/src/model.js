@@ -31,6 +31,7 @@ export const CATEGORY_SYMBOL = {
   'CAMINO DEL VINO': 'wine', 'CAMINO DEL OLIVO': 'olive',
 };
 export const PALETTES = {
+  paisajistico: { name: 'Paisajístico ilustrado', land: '#f1f2e8' },
   yilan: { name: 'Serrana ilustrada', land: '#fcfdf7', green: '#40996f', water: '#85d1e8', surface: '#85d1e8', road: '#fffdf1', boundary: '#8a9278', canopy: '#309c8c' },
   claro: { name: 'Claro', land: '#fffdf7', green: '#a2b498', water: '#68aec6', surface: '#bfe0e9', road: '#ffffff', boundary: '#b1aa91' },
   minimo: { name: 'Minimalista', land: '#f6f5f0', green: '#a2aca2', water: '#769dae', surface: '#d2e3e7', road: '#ffffff', boundary: '#a29d94' },

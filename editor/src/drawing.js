@@ -1,5 +1,6 @@
 import { PAGE, PALETTES, SYMBOLS, geometryCoordinates, isTouristPoint, toMap, walk } from './model.js';
 import { sanitizeSvg } from './import.js';
+import { landscape, landscapeAppearance } from './paisaje.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const XLINK = 'http://www.w3.org/1999/xlink';
@@ -156,11 +157,11 @@ function renderGeometry(g, destination, tx, style, selected, casing) {
   const width = number(style.width, 1.25, 0, 24) * PT;
   const attrs = { stroke, 'stroke-width': width, opacity: number(style.opacity, 1, 0, 1),
     'stroke-linecap': 'round', 'stroke-linejoin': 'round',
-    'stroke-dasharray': style.dash ? (style.dashPattern?.map((d) => d * width).join(' ') || '1.6 1.1') : undefined };
+    'stroke-dasharray': style.dash ? (style.dashUnits || style.dashPattern?.map((d) => d * width).join(' ') || '1.6 1.1') : undefined };
   const path = (d, polygon) => {
     if (casing || selected) destination.append(svg('path', { d, fill: 'none', ...attrs,
-      stroke: selected ? '#f0a938' : casing, 'stroke-opacity': selected ? 1 : 0.53,
-      'stroke-width': width + (selected ? 1.25 : 0.25) }));
+      stroke: selected ? '#f0a938' : casing, 'stroke-opacity': selected ? 1 : style.casingOpacity ?? .53,
+      'stroke-width': width + (selected ? 1.25 : style.casingWidth ?? .25) }));
     const p = svg('path', { d, ...attrs, fill: polygon ? color(style.fill, '#a7ccb2') : 'none',
       'fill-opacity': polygon ? number(style.fillOpacity, 0.65, 0, 1) : undefined,
       'fill-rule': polygon ? 'evenodd' : undefined });
@@ -225,6 +226,26 @@ function numberPositions(project, tx, w, h) {
   return { positions:result, unplaced:pins.length-result.size };
 }
 
+function renderLandscapeTerrain(destination,tx,w,h) {
+  const [west,south,east,north] = landscape.bounds;
+  const [x,y] = tx.position([west,north]);
+  const [right,bottom] = tx.position([east,south]);
+  const ink = svg('image', { x,y,width:right-x,height:bottom-y,href:landscape.relief,preserveAspectRatio:'none',
+    'data-landscape-relief': 'HGT · EPSG:32720' });
+  ink.setAttributeNS(XLINK,'xlink:href',landscape.relief);
+  destination.append(ink);
+  const blocks = svg('g', { 'data-landscape-blocks': '2010', 'pointer-events':'none' });
+  const [left,top] = tx.inverse([0,0]);
+  const [maxX,minY] = tx.inverse([w,h]);
+  for (const feature of landscape.blocks) {
+    const geom = geomProject(feature.geometry);
+    const [a,b,c,d] = boundsByGeometry.get(geom);
+    if (c < left || a > maxX || d < minY || b > top) continue;
+    renderGeometry(geom,blocks,tx,{ color:'#9b9c91',fill:'#c0c1b4',fillOpacity:.74,opacity:.83,width:.32 },false);
+  }
+  destination.append(blocks);
+}
+
 export function drawMap(project, bounds, w, h, selection = {}, interactive = false) {
   const tx = projection(bounds, w, h);
   const group = svg('g', { 'data-map': 'true' });
@@ -237,16 +258,22 @@ export function drawMap(project, bounds, w, h, selection = {}, interactive = fal
   group.append(scene);
   const palette = PALETTES[project.sheet.palette] ?? PALETTES.serrana;
   const custom = project.sheet.baseMode === 'external';
+  const scenic = !custom && project.sheet.palette === 'paisajistico';
   scene.append(svg('rect', { width: w, height: h, fill: custom ? project.sheet.externalBackground : palette.land }));
   const { positions:numbers, unplaced } = numberPositions(project,tx,w,h);
   if (unplaced) group.dataset.unplacedNumbers = unplaced;
   const candidates = [];
   const toolNodes = [];
   walk(project.layers, (l, state) => {
-    if (!state.visible || !l.features.length || (state.base && Boolean(state.external) !== custom)) return;
+    if (!state.visible || !l.features.length || (state.base && Boolean(state.external) !== custom) ||
+        (scenic && state.base && l.key === 'textura_monte')) return;
     const layerNode = svg('g', { 'data-layer': l.id });
     scene.append(layerNode);
     if (l.key) layerNode.dataset.themeLayer = l.key;
+    if (scenic && state.base && l.key === 'bandas_relieve') {
+      renderLandscapeTerrain(layerNode,tx,w,h);
+      return;
+    }
     const features = state.base ? l.features : [
       ...l.features.filter((f) => !isTouristPoint(f)), ...l.features.filter(isTouristPoint),
     ];
@@ -269,7 +296,8 @@ export function drawMap(project, bounds, w, h, selection = {}, interactive = fal
       const casing = l.key?.startsWith('vialidad_') ? '#8da479'
         : l.key === 'hidrografia' ? '#4aa9c1'
         : !state.base && g.type.includes('Line') ? '#fffef4' : undefined;
-      renderGeometry(g, featureNode, tx, style, selected, casing);
+      const appearance = scenic && state.base ? landscapeAppearance(l,f,style,casing) : { style,casing };
+      renderGeometry(g,featureNode,tx,appearance.style,selected,appearance.casing);
       const badge = numbers.get(f.id);
       if (badge) {
         const { x,y,cx,cy,box,ring,font } = badge;
@@ -453,6 +481,10 @@ export function renderSheet(project, selected, edit = false) {
         fill: '#e09e35', stroke: '#ffffff', 'stroke-width': 0.4, 'data-resize': b.id }));
     }
     root.append(g);
+  }
+  if (project.sheet.baseMode !== 'external' && project.sheet.palette === 'paisajistico' &&
+      project.sheet.boxes.some((b) => b.type === 'map' && !b.hidden)) {
+    root.append(label(10,PAGE.h-2.2,landscape.credit,{ size:2.1,color:'#59635c' }));
   }
   if (project.sheet.baseMode === 'external' && project.sheet.externalAttribution) {
     const m = number(project.sheet.margin,10,0,70);
