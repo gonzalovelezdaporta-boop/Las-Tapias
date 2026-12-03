@@ -57,7 +57,7 @@ function kmlStyle(node) {
   }
   return style;
 }
-function parseKml(text, name, icons, report) {
+function parseKml(text, name, icons, report, ordinal) {
   const xml = new DOMParser().parseFromString(text, 'application/xml');
   if (xml.querySelector('parsererror') || xml.documentElement.localName !== 'kml') {
     throw new Error('KML inválido');
@@ -73,6 +73,7 @@ function parseKml(text, name, icons, report) {
       if (['Document', 'Folder'].includes(child.localName)) {
         group.children.push(parseContainer(child, 'Carpeta'));
       } else if (child.localName === 'Placemark') {
+        const importIndex = ++ordinal.value;
         const geometry = [...child.children].map(kmlGeometry).find(Boolean);
         if (!checkGeometry(geometry)) {
           report.skipped++;
@@ -105,6 +106,7 @@ function parseKml(text, name, icons, report) {
           category: group.name, ...(child.id ? { originalId: child.id } : {}) };
         const f = feature(geometry, properties, style);
         f.visible = val(child, 'visibility') !== '0';
+        f.importIndex = importIndex;
         group.features.push(f);
       }
     }
@@ -145,7 +147,7 @@ function parseGeoJson(text, name, report) {
     [data.type === 'Feature' ? data : { type: 'Feature', geometry: data }];
   if (!Array.isArray(values)) throw new Error('Colección GeoJSON inválida');
   const root = layer(data.name ? String(data.name) : name);
-  for (const item of values) {
+  for (const [index, item] of values.entries()) {
     if (!checkGeometry(item?.geometry)) {
       report.skipped++;
       continue;
@@ -164,7 +166,7 @@ function parseGeoJson(text, name, report) {
       }
       group = sub;
     }
-    group.features.push(feature(item.geometry, p, geoStyle(p, report)));
+    group.features.push({ ...feature(item.geometry, p, geoStyle(p, report)), importIndex: index + 1 });
   }
   return root;
 }
@@ -222,12 +224,13 @@ export async function importMapFile(file) {
     unresolvedStyles: 0, unsupported: 0 };
   const name = file.name.replace(/\.[^.]+$/, '');
   let root;
+  const ordinal = { value: 0 };
   if (/\.kmz$/i.test(file.name)) {
     const documents = await unpackKmz(file);
-    const children = documents.map((doc) => parseKml(doc.text, doc.name, doc.icons, report));
+    const children = documents.map((doc) => parseKml(doc.text, doc.name, doc.icons, report, ordinal));
     root = children.length === 1 ? children[0] : layer(name, { children });
   } else if (/\.kml$/i.test(file.name)) {
-    root = parseKml(await file.text(), name, new Map(), report);
+    root = parseKml(await file.text(), name, new Map(), report, ordinal);
   } else {
     root = parseGeoJson(await file.text(), name, report);
   }

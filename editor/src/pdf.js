@@ -15,19 +15,22 @@ async function addFont(pdf, family, variant, style) {
 }
 
 export async function makePdf(project) {
-  const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: [420, 297],
+  const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: [297, 420],
     compress: true, putOnlyUsedFonts: true });
-  await Promise.all(['Liberation Sans', 'Liberation Serif'].flatMap((family) => [
-    addFont(pdf, family, 'Regular', 'normal'), addFont(pdf, family, 'Bold', 'bold'),
-  ]));
+  await Promise.all([addFont(pdf,'Liberation Sans','Regular','normal'), addFont(pdf,'Liberation Sans','Bold','bold')]);
   pdf.setProperties({ title: project.name, creator: 'Editor cartográfico Las Tapias' });
   const sheet = renderSheet(project);
+  for (const element of [sheet,...sheet.querySelectorAll('[font-family="Arial"]')]) {
+    element.setAttribute('font-family','Liberation Sans');
+  }
+  if (sheet.querySelector('[data-reference-overflow]')) throw new Error('Las referencias exceden el marco. Ajustá la columna antes de exportar.');
+  if (sheet.querySelector('[data-unplaced-numbers]')) throw new Error('Falta espacio para los números del mapa. Reducí su tamaño o ampliá el marco.');
   const staging = document.createElement('div');
   staging.style.cssText = 'position:fixed;left:-10000px;top:0;pointer-events:none';
   staging.append(sheet);
   document.body.append(staging);
   try {
-    await pdf.svg(sheet, { x: 0, y: 0, width: 420, height: 297 });
+    await pdf.svg(sheet, { x: 0, y: 0, width: 297, height: 420 });
   } finally {
     staging.remove();
   }

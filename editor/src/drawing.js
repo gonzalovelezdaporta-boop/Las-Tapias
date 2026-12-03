@@ -1,10 +1,11 @@
-import { PAGE, PALETTES, SYMBOLS, geometryCoordinates, toMap, walk } from './model.js';
+import { PAGE, PALETTES, SYMBOLS, geometryCoordinates, isTouristPoint, toMap, walk } from './model.js';
 import { sanitizeSvg } from './import.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const XLINK = 'http://www.w3.org/1999/xlink';
 let clipIndex = 0;
-const FONT = 'Liberation Sans';
+const FONT = 'Arial';
+const measured = document.createElement('canvas').getContext('2d');
 const PT = 25.4 / 72;
 const projected = new WeakMap();
 const boundsByGeometry = new WeakMap();
@@ -53,7 +54,7 @@ function geomProject(g) {
 export const invalidateGeometry = (g) => projected.delete(g);
 
 function label(x, y, text, style = {}) {
-  const el = svg('text', { x, y, 'font-family': style.font === 'Liberation Serif' ? style.font : FONT, 'font-size': style.size ?? 3,
+  const el = svg('text', { x, y, 'font-family': FONT, 'font-size': style.size ?? 3,
     'font-weight': style.bold ? 'bold' : 'normal', 'text-anchor': style.anchor ?? 'start',
     fill: color(style.color, '#24453a') });
   el.textContent = text;
@@ -137,7 +138,8 @@ export function symbol(cx, cy, style, select = false) {
   } else if (kind === 'original' && style.icon) {
     g.append(graphic(style.icon, -size, -size, size * 2, size * 2, style.tintIcon ? fill : undefined));
   } else if (kind === 'pin' || kind === 'dot') {
-    g.append(svg('circle', { r: size, fill, stroke: '#ffffff', 'stroke-width': 0.36 }));
+    g.append(svg('circle', { r: size, fill, stroke: style.symbolStroke || '#ffffff',
+      'stroke-width': style.symbolStrokeWidth ?? .36, 'stroke-opacity': style.symbolStrokeOpacity ?? 1 }));
     if (kind === 'pin') g.append(svg('circle', { r: size * 0.31, fill: '#ffffff' }));
   } else {
     g.append(svg('circle', { r: size, fill, stroke: '#ffffff', 'stroke-width': 0.32 }));
@@ -154,7 +156,7 @@ function renderGeometry(g, destination, tx, style, selected, casing) {
   const width = number(style.width, 1.25, 0, 24) * PT;
   const attrs = { stroke, 'stroke-width': width, opacity: number(style.opacity, 1, 0, 1),
     'stroke-linecap': 'round', 'stroke-linejoin': 'round',
-    'stroke-dasharray': style.dash ? '1.6 1.1' : undefined };
+    'stroke-dasharray': style.dash ? (style.dashPattern?.map((d) => d * width).join(' ') || '1.6 1.1') : undefined };
   const path = (d, polygon) => {
     if (casing || selected) destination.append(svg('path', { d, fill: 'none', ...attrs,
       stroke: selected ? '#f0a938' : casing, 'stroke-opacity': selected ? 1 : 0.53,
@@ -174,6 +176,55 @@ function renderGeometry(g, destination, tx, style, selected, casing) {
     case 'GeometryCollection': for (const item of g.geometries) renderGeometry(item, destination, tx, style, selected, casing); break;
   }
 }
+function symbolAppearance(project, style, tourist) {
+  return tourist ? { ...style, size: number(style.size, 2.15, .35, 25) *
+    number(project.sheet.symbolScale, 1, .2, 3) } : style;
+}
+const overlap = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
+const inFrame = ([x, y], w, h) => x >= 0 && x <= w && y >= 0 && y <= h;
+
+function numberPositions(project, tx, w, h) {
+  const pins = [];
+  walk(project.layers, (l, st) => {
+    if (st.base || !st.visible) return;
+    for (const f of l.features) {
+      if (!f.number || f.visible === false || !isTouristPoint(f)) continue;
+      const position = geometryCoordinates(geomProject(f.geometry)).map(tx.position)
+        .find((point) => inFrame(point, w, h));
+      if (position) {
+        const style = symbolAppearance(project, { ...st.style, ...f.style }, true);
+        pins.push({ f, position, radius: number(style.size, 2.15, .35, 25) });
+      }
+    }
+  });
+  const boxForIcon = ({ position: [x, y], radius: r }) => [x - r, y - r, x + r, y + r];
+  const occupied = pins.map(boxForIcon);
+  const result = new Map();
+  const font = number(project.sheet.numberSize, 2.55, 1, 12);
+  const gap = number(project.sheet.numberGap, .85, 0, 10);
+  for (const { f, position: [x,y], radius } of pins.sort((a,b) => a.f.number-b.f.number)) {
+    const labelWidth = String(f.number).length * font * .58 + .85;
+    const halfHeight = font * .59;
+    let found;
+    for (let ring = 0; ring < 18 && !found; ring++) {
+      const r = radius + gap + ring * font;
+      const options = [[x+r+labelWidth/2,y],[x-r-labelWidth/2,y],
+        [x,y-r-halfHeight],[x,y+r+halfHeight],
+        [x+r+labelWidth/2,y-r],[x-r-labelWidth/2,y+r]];
+      for (const [cx,cy] of options) {
+        const box = [cx-labelWidth/2,cy-halfHeight,cx+labelWidth/2,cy+halfHeight];
+        if (inFrame(box.slice(0,2),w,h) && inFrame(box.slice(2),w,h) && !occupied.some((a) => overlap(a,box))) {
+          found = { x,y,cx,cy,box,ring,font };
+          occupied.push(box);
+          break;
+        }
+      }
+    }
+    if (found) result.set(f.id, found);
+  }
+  return { positions:result, unplaced:pins.length-result.size };
+}
+
 export function drawMap(project, bounds, w, h, selection = {}, interactive = false) {
   const tx = projection(bounds, w, h);
   const group = svg('g', { 'data-map': 'true' });
@@ -185,17 +236,23 @@ export function drawMap(project, bounds, w, h, selection = {}, interactive = fal
   const scene = svg('g', { 'clip-path': 'url(#' + clip + ')' });
   group.append(scene);
   const palette = PALETTES[project.sheet.palette] ?? PALETTES.serrana;
-  scene.append(svg('rect', { width: w, height: h, fill: palette.land }));
+  const custom = project.sheet.baseMode === 'external';
+  scene.append(svg('rect', { width: w, height: h, fill: custom ? project.sheet.externalBackground : palette.land }));
+  const { positions:numbers, unplaced } = numberPositions(project,tx,w,h);
+  if (unplaced) group.dataset.unplacedNumbers = unplaced;
   const candidates = [];
   const toolNodes = [];
   walk(project.layers, (l, state) => {
-    if (!state.visible || !l.features.length) return;
+    if (!state.visible || !l.features.length || (state.base && Boolean(state.external) !== custom)) return;
     const layerNode = svg('g', { 'data-layer': l.id });
     scene.append(layerNode);
     if (l.key) layerNode.dataset.themeLayer = l.key;
-    for (const f of l.features) {
+    const features = state.base ? l.features : [
+      ...l.features.filter((f) => !isTouristPoint(f)), ...l.features.filter(isTouristPoint),
+    ];
+    for (const f of features) {
       if (f.visible === false) continue;
-      const style = { ...state.style, ...f.style };
+      const style = symbolAppearance(project, { ...state.style, ...f.style }, !state.base && isTouristPoint(f));
       if (l.key === 'textura_monte') {
         style.size = number(style.size, 2) * number(f.properties.scale, 1, 0.2, 4);
         style.variant = f.properties.tone;
@@ -213,6 +270,16 @@ export function drawMap(project, bounds, w, h, selection = {}, interactive = fal
         : l.key === 'hidrografia' ? '#4aa9c1'
         : !state.base && g.type.includes('Line') ? '#fffef4' : undefined;
       renderGeometry(g, featureNode, tx, style, selected, casing);
+      const badge = numbers.get(f.id);
+      if (badge) {
+        const { x,y,cx,cy,box,ring,font } = badge;
+        if (ring) featureNode.append(svg('line', { x1:x,y1:y,x2:cx,y2:cy,stroke:'#536a58','stroke-width':.22 }));
+        featureNode.append(svg('rect',{ x:box[0],y:box[1],width:box[2]-box[0],height:box[3]-box[1],
+          rx:.55,fill:'#fffef8','fill-opacity':.94 }));
+        const stamp = label(cx,cy+font*.34,String(f.number),{ size:font,color:'#000000',anchor:'middle',bold:true });
+        stamp.dataset.pointNumber = f.number;
+        featureNode.append(stamp);
+      }
       if (style.labels && f.name) {
         const coords = geometryCoordinates(g);
         const xy = tx.position(coords[Math.floor(coords.length / 2)]);
@@ -250,19 +317,83 @@ export function drawMap(project, bounds, w, h, selection = {}, interactive = fal
   return { group, tx };
 }
 
-export function legendLayers(project, b) {
-  const list = [];
-  walk(project.layers, (l, state) => {
-    if (!state.base && state.visible && l.features.some((f) => f.visible !== false)) list.push(l);
-  });
-  const order = b.legendOrder ?? [];
-  const ranked = new Map(order.map((key, i) => [key, i]));
-  return list.sort((a, b) => (ranked.get(a.id) ?? order.length) - (ranked.get(b.id) ?? order.length))
-    .filter((l) => !b.legendHidden?.includes(l.id));
+function pointsOnSheet(project) {
+  return project.sheet.boxes.filter((b) => b.type === 'map' && !b.hidden).map((b) => ({
+    test: (f) => {
+      const tx = projection(b.bounds || project.view,b.w,b.h);
+      return geometryCoordinates(geomProject(f.geometry)).some((coord) => inFrame(tx.position(coord), b.w, b.h));
+    },
+  }));
 }
+
+export function referenceGroups(project, b) {
+  const maps = pointsOnSheet(project);
+  const groups = [];
+  walk(project.layers, (l, st) => {
+    if (st.base || !st.visible || b.legendHidden?.includes(l.id)) return;
+    const entries = l.features.filter((f) => f.number && f.visible !== false && maps.some(({test}) => test(f)))
+      .sort((a,d) => a.number-d.number);
+    if (entries.length) groups.push({ layer: l, entries, style: st.style });
+  });
+  return groups.sort((a,b) => a.entries[0].number-b.entries[0].number);
+}
+export const legendLayers = (project,b) => referenceGroups(project,b).map((group) => group.layer);
+
+function wrap(text, max, font, bold = false) {
+  // Canvas measures at 4× to avoid rounding small sizes in browser text metrics.
+  measured.font = (bold ? 'bold ' : '') + font * 4 + 'px Arial, "Liberation Sans", sans-serif';
+  const fits = (value) => measured.measureText(value).width / 4 <= max;
+  const lines = [];
+  let line = '';
+  for (const word of String(text).split(/\s+/)) {
+    const joined = line ? line + ' ' + word : word;
+    if (fits(joined)) { line = joined; continue; }
+    if (line) lines.push(line);
+    line = '';
+    for (const char of word) {
+      if (line && !fits(line + char)) {
+        lines.push(line);
+        line = '';
+      }
+      line += char;
+    }
+  }
+  if (line) lines.push(line);
+  return lines.length ? lines : [''];
+}
+export function referenceLayout(project,b) {
+  const nodes = [];
+  const groups = referenceGroups(project,b);
+  const font = number(b.fontSize, 3.1, 1.8, 14);
+  const lineHeight = font * number(b.lineHeight,1.22,1,3);
+  const gap = number(b.entryGap,.65,0,12);
+  const textLeft = 16;
+  let y = font * 2.18;
+  const rows = (text, x, size, ink, bold) => {
+    for (const row of wrap(text,b.w-x-2.1,size,bold)) {
+      nodes.push(label(x,y,row,{ size,color:ink,bold }));
+      y += lineHeight;
+    }
+  };
+  rows(b.title || 'Referencias',3,font*1.37,b.color,true);
+  for (const { layer:l, entries, style } of groups) {
+    y += gap + .75;
+    rows(b.legendNames?.[l.id] ?? l.name,3,font*.90,b.color,true);
+    for (const f of entries) {
+      const look = { ...style, ...f.style, size: Math.min(font * .43, number(f.style?.size ?? style.size,2.15)) };
+      const n = label(2.8,y,String(f.number),{ size:font,color:'#000000',bold:true });
+      n.dataset.referenceNumber = f.number;
+      nodes.push(n,symbol(11.8,y-font*.32,look));
+      rows(f.name || 'Sin nombre',textLeft,font,'#203b32',false);
+      y += gap;
+    }
+  }
+  return { nodes, count: groups.reduce((total,g) => total+g.entries.length,0), overflow: y > b.h+lineHeight*.45 || b.w < 22 };
+}
+
 export function renderSheet(project, selected, edit = false) {
-  const root = svg('svg', { viewBox: '0 0 420 297', width: '420mm', height: '297mm',
-    'font-family': FONT, role: 'img', 'aria-label': 'Lámina A3 horizontal' });
+  const root = svg('svg', { viewBox: '0 0 297 420', width: '297mm', height: '420mm',
+    'font-family': FONT, role: 'img', 'aria-label': 'Lámina A3 vertical' });
   root.append(svg('rect', { width: PAGE.w, height: PAGE.h, fill: '#ffffff' }));
   for (const b of project.sheet.boxes) {
     if (b.hidden) continue;
@@ -271,38 +402,14 @@ export function renderSheet(project, selected, edit = false) {
     if (b.type === 'map') {
       g.append(drawMap(project, b.bounds || project.view, b.w, b.h).group);
     } else if (b.type === 'legend') {
-      const entries = legendLayers(project, b);
-      const font = Math.min(number(b.fontSize, 3.6, 1, 25), b.h / (entries.length + 3) / 1.36);
+      const result = referenceLayout(project,b);
+      g.dataset.referenceCount = result.count;
+      if (result.overflow) g.dataset.referenceOverflow = 'true';
       g.append(svg('rect', { width: b.w, height: b.h, rx: 1.2, fill: color(b.fill, '#ffffff') }),
-        svg('rect', { width: b.w, height: 0.85, fill: color(b.color, '#24453a') }),
-        label(3, font * 2.35, b.title || 'Referencias', { size: font * 1.42, bold: true, color: b.color, font: b.font }));
+        svg('rect', { width: b.w, height: 0.85, fill: color(b.color, '#24453a') }));
       const clip = 'leyenda-' + ++clipIndex;
-      g.append(svg('defs', {}, [svg('clipPath', { id: clip }, [svg('rect', { width: b.w, height: b.h })])]));
-      const items = svg('g', { 'clip-path': 'url(#' + clip + ')' });
-      g.append(items);
-      entries.forEach((l, i) => {
-        const y = font * (3.95 + i * 1.38);
-        const visible = l.features.filter((f) => f.visible !== false);
-        const point = visible.find((f) => f.geometry.type.includes('Point'));
-        const polygon = visible.find((f) => f.geometry.type.includes('Polygon'));
-        const lines = [...new Map(visible.filter((f) => f.geometry.type.includes('Line'))
-          .map((f) => [(f.style?.color ?? l.style.color) + ':' + !!(f.style?.dash ?? l.style.dash), f])).values()].slice(0, 2);
-        const sample = (f) => ({ ...l.style, ...f?.style, size: font * 0.41 });
-        items.append(svg('rect', { x: 3, y: y - font * 0.85, width: .65, height: font * 0.94,
-          fill: color(sample(visible[0]).color, '#277865') }));
-        if (point) items.append(symbol(6.75, y - .94, sample(point)));
-        else if (polygon) items.append(svg('rect', { x: 5, y: y - font * .76, width: 3.8,
-          height: font * .76, fill: color(sample(polygon).fill, '#a7ccb2'),
-          stroke: color(sample(polygon).color, '#277865'), 'stroke-width': .28 }));
-        for (const [index, f] of lines.entries()) {
-          const style = sample(f);
-          const cy = y - .95 + (lines.length === 2 ? (index ? .52 : -.52) : 0);
-          items.append(svg('line', { x1: point || polygon ? 9.4 : 5, x2: 13, y1: cy, y2: cy,
-            stroke: color(style.color, '#277865'), 'stroke-width': .72,
-            'stroke-dasharray': style.dash ? '1.4 0.9' : undefined }));
-        }
-        items.append(label(15, y, b.legendNames?.[l.id] ?? l.name, { size: font, color: b.color, font: b.font }));
-      });
+      g.append(svg('defs', {}, [svg('clipPath', { id: clip }, [svg('rect', { width: b.w,height: b.h })])]));
+      g.append(svg('g', { 'clip-path': 'url(#' + clip + ')' },result.nodes));
     } else if (b.type === 'image') {
       g.append(graphic(b.asset, 0, 0, b.w, b.h));
     } else if (b.type === 'north') {
@@ -347,14 +454,19 @@ export function renderSheet(project, selected, edit = false) {
     }
     root.append(g);
   }
+  if (project.sheet.baseMode === 'external' && project.sheet.externalAttribution) {
+    const m = number(project.sheet.margin,10,0,70);
+    wrap(project.sheet.externalAttribution,PAGE.w-2*m,2.3).slice(0,3).forEach((line,i,lines) =>
+      root.append(label(m,PAGE.h-2-(lines.length-1-i)*2.5,line,{ size:2.3,color:'#33584a' })));
+  }
   if (edit) {
     const mask = svg('g', { 'pointer-events': 'none', fill: 'none', stroke: '#76a9a5',
       'stroke-opacity': 0.73, 'stroke-width': 0.36, 'stroke-dasharray': '2.3 2' });
     if (project.sheet.guides) {
       const m = number(project.sheet.margin, 10, 0, 100);
-      mask.append(svg('rect', { x: m, y: m, width: 420 - 2 * m, height: 297 - 2 * m }));
+      mask.append(svg('rect', { x: m, y: m, width: PAGE.w - 2 * m, height: PAGE.h - 2 * m }));
     }
-    if (project.sheet.folds) mask.append(svg('path', { d: 'M105 0V297M210 0V297M315 0V297M0 148.5H420' }));
+    if (project.sheet.folds) mask.append(svg('path', { d: 'M74.25 0V420M148.5 0V420M222.75 0V420M0 210H297' }));
     root.append(mask);
   }
   return root;

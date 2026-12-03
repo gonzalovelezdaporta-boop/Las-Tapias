@@ -57,6 +57,7 @@ test('el catálogo inicial reproduce el KMZ actualizado y conserva el archivo de
   expect(data.layers.at(-1).description).toBe('Circuitos y Sitios de interés');
   const layers = data.layers.at(-1).children;
   expect(layers.map((l) => l.name)).toEqual(expected.map((l) => l.name));
+  let pointNumber = 0;
   for (const [i, folder] of expected.entries()) {
     for (const [j, reference] of folder.features.entries()) {
       const imported = layers[i].features[j];
@@ -66,6 +67,8 @@ test('el catálogo inicial reproduce el KMZ actualizado y conserva el archivo de
       expect(imported.geometry.coordinates).toEqual(reference.coordinates);
       expect(imported.style.color.toLowerCase()).toBe(reference.color.toLowerCase());
       expect(imported.style.originalStyle).toBe(reference.reference);
+      if (reference.type === 'Point') expect(imported.number).toBe(++pointNumber);
+      else expect(imported.number).toBeUndefined();
       if (reference.icon) {
         expect(imported.style.iconRef).toBe(reference.icon);
         expect(imported.style.icon.uri).toBe('data:image/png;base64,' + await zip.file(reference.icon).async('base64'));
@@ -160,7 +163,7 @@ test('edita puntos, líneas y polígonos, guarda y genera un PDF A3 vectorial de
 
   await page.getByRole('button', { name: 'Lámina A3' }).click();
   const sheet = page.locator('#stage > svg');
-  await expect(sheet).toHaveAttribute('viewBox','0 0 420 297');
+  await expect(sheet).toHaveAttribute('viewBox','0 0 297 420');
   await expect(sheet.getByText('Referencias')).toBeVisible();
   await page.getByLabel('Agregar elemento').selectOption('text');
   await page.locator('textarea[data-field=text]').fill('Lámina de verificación');
@@ -200,8 +203,8 @@ test('edita puntos, líneas y polígonos, guarda y genera un PDF A3 vectorial de
   const doc = await PDFDocument.load(content);
   expect(doc.getPageCount()).toBe(1);
   const size = doc.getPage(0).getSize();
-  expect(size.width).toBeCloseTo(420 * 72 / 25.4, 2);
-  expect(size.height).toBeCloseTo(297 * 72 / 25.4, 2);
+  expect(size.width).toBeCloseTo(297 * 72 / 25.4, 2);
+  expect(size.height).toBeCloseTo(420 * 72 / 25.4, 2);
   expect(content.toString('latin1')).toContain('/FontFile2');
   expect(errors).toEqual([]);
 });
@@ -230,4 +233,115 @@ test('respalda un proyecto guardado de la edición anterior antes de abrir el ca
   await expect(page.getByRole('status')).toContainText('57 atractivos · 4 circuitos');
   await page.getByRole('button', { name: 'Lámina A3' }).click();
   await expect(page.locator('#stage').getByText('Referencias')).toBeVisible();
+});
+
+test('paletas, estilo externo, orden por arrastre y tamaño se aplican a la composición vertical', async ({ page }, info) => {
+  await open(page);
+  await page.getByRole('button', { name: 'Mapas base', exact:true }).click();
+  await expect(page.locator('.preset-preview svg')).toHaveCount(6);
+  await page.locator('[data-preset="topo"]').click();
+  const consoleMap = page.locator('#stage > svg');
+  await expect(consoleMap.locator('[data-theme-layer="relieve"] path').first()).toHaveAttribute('opacity','0.64');
+
+  const source = page.locator('.layer-name').filter({ hasText: 'CAMINO DEL OLIVO' }).first();
+  const lower = page.locator('.layer-name').filter({ hasText: 'GASTRONÓMICOS' }).first();
+  const vineId = await source.evaluate((e) => e.closest('[data-layer-id]').dataset.layerId);
+  const pinId = await lower.evaluate((e) => e.closest('[data-layer-id]').dataset.layerId);
+  const target = await lower.boundingBox();
+  await source.dragTo(lower, { targetPosition: { x: 12, y: target.height - 2 } });
+  const order = await consoleMap.locator('[data-layer]').evaluateAll((nodes) => nodes.map((n) => n.dataset.layer));
+  expect(order.indexOf(vineId)).toBeLessThan(order.indexOf(pinId));
+
+  await lower.click();
+  const image = consoleMap.locator('[data-layer="' + pinId + '"] image').first();
+  await expect(image).toBeAttached();
+  const original = parseFloat(await image.getAttribute('width'));
+  await page.getByLabel('Radio de símbolo (mm)', { exact:true }).fill('3');
+  await page.getByLabel('Radio de símbolo (mm)', { exact:true }).press('Tab');
+  await expect(image).toHaveAttribute('width','6');
+  expect(original).not.toBe(6);
+  await page.getByLabel('Escala global de los íconos', { exact:true }).fill('1.2');
+  await page.getByLabel('Escala global de los íconos', { exact:true }).press('Tab');
+  await expect.poll(async () => Number(await image.getAttribute('width'))).toBeCloseTo(7.2);
+
+  await page.getByRole('button', { name:'Mapas base', exact:true }).click();
+  await page.locator('#style-file').setInputFiles(jsonFile('wizard.json',[{ featureType:'road' }]));
+  await page.getByRole('button', { name:'Validar y aplicar' }).click();
+  await expect(page.locator('#style-error')).toContainText('Google Maps');
+  await page.locator('#style-file').setInputFiles(jsonFile('wizard-local.json',[
+    { featureType:'road.highway',elementType:'geometry.stroke',stylers:[{ color:'#ab6459' },{ weight:2 }] },
+  ]));
+  await page.getByRole('button', { name:'Validar y aplicar' }).click();
+  await expect(page.getByRole('dialog')).not.toBeVisible();
+  await expect(consoleMap.locator('[data-theme-layer="vialidad_rutas"] path[stroke="#ab6459"]').first()).toBeAttached();
+  await page.getByRole('button', { name:'Mapas base', exact:true }).click();
+  const style = { version:8,name:'Base pública de prueba',sources:{local:{type:'geojson',data:{
+    type:'FeatureCollection',features:[{type:'Feature',properties:{},geometry:{type:'LineString',
+      coordinates:[[-65.098,-31.955],[-65.082,-31.962]]}}]},
+    attribution:'Datos de prueba'
+  }},layers:[{id:'papel',type:'background',paint:{'background-color':'#efe9d5'}},
+    {id:'camino',type:'line',source:'local',paint:{'line-color':'#315f48','line-width':3}}] };
+  await page.locator('#style-file').setInputFiles(jsonFile('paisaje.json',style));
+  await page.getByRole('button', { name:'Validar y aplicar' }).click();
+  await expect(page.getByRole('dialog')).not.toBeVisible();
+  await expect(consoleMap.locator('path[stroke="#315f48"]')).toBeAttached();
+  await expect(image).toHaveAttribute('width',/7\.19|7\.2/);
+  await page.getByRole('button', { name:'Mapas base', exact:true }).click();
+  await page.route('https://cartografia.example/mapa.json', (route) => route.fulfill({
+    status:200,contentType:'application/json',headers:{ 'Access-Control-Allow-Origin':'*' },body:JSON.stringify(style),
+  }));
+  await page.getByLabel('URL HTTPS del estilo').fill('https://cartografia.example/mapa.json');
+  await page.getByRole('button', { name:'Validar y aplicar' }).click();
+  await expect(page.getByRole('dialog')).not.toBeVisible();
+
+  await page.getByRole('button', { name:'Lámina A3' }).click();
+  const sheet = page.locator('#stage > svg');
+  await expect(sheet).toHaveAttribute('width','297mm');
+  await expect(sheet).toHaveAttribute('height','420mm');
+  await expect(sheet.locator('path[stroke="#315f48"]')).toBeAttached();
+  await expect(sheet.getByText('Datos de prueba')).toBeVisible();
+  await expect(sheet.locator('[data-reference-number]')).toHaveCount(57);
+  await expect(sheet.locator('[data-point-number]')).toHaveCount(57);
+  expect(await sheet.locator('[data-reference-number]').evaluateAll((nodes) =>
+    nodes.map((node) => +node.dataset.referenceNumber))).toEqual(Array.from({length:57},(_,i) => i+1));
+  const stage = await page.locator('#stage').boundingBox();
+  const pageBox = await sheet.boundingBox();
+  expect(pageBox.y + pageBox.height).toBeLessThanOrEqual(stage.y+stage.height);
+  await page.screenshot({path:info.outputPath('A3-vertical.png')});
+  await sheet.locator('[data-reference-count]').locator(':scope > rect[data-box]').click();
+  await page.getByLabel('Alto (mm)', { exact:true }).fill('25');
+  await page.getByLabel('Alto (mm)', { exact:true }).press('Tab');
+  await expect(page.locator('#sheet-warning')).toBeVisible();
+  await page.getByRole('button', { name:'Exportar PDF' }).click();
+  await expect(page.getByRole('status')).toContainText('Las referencias exceden');
+  await page.getByRole('button', { name:'Deshacer' }).click();
+  await expect(page.locator('#sheet-warning')).toBeHidden();
+
+  await sheet.locator('[data-box]').filter({ has: page.locator('[data-map]') }).first().locator(':scope > rect[data-box]').click();
+  const path = sheet.locator('path[stroke="#315f48"]');
+  const before = await path.getAttribute('d');
+  await page.locator('#frame-in').click();
+  await expect(path).not.toHaveAttribute('d',before);
+  const after = await path.getAttribute('d');
+  await page.getByLabel('Bloquear encuadre').check();
+  await expect(page.locator('#frame-in')).toBeDisabled();
+  await page.getByRole('button', { name:'Mapa', exact:true }).click();
+  await page.getByRole('button', { name:'Acercar', exact:true }).click();
+  await page.getByRole('button', { name:'Lámina A3' }).click();
+  await expect(path).toHaveAttribute('d',after);
+
+  await page.getByRole('button', { name:'Guardar', exact:true }).click();
+  await expect(page.getByRole('status')).toContainText('Proyecto guardado');
+  await page.reload();
+  await expect(page.getByRole('status')).toContainText('Proyecto recuperado');
+  await page.getByRole('button', { name:'Lámina A3' }).click();
+  await expect(path).toHaveAttribute('d',after);
+  const exported = page.waitForEvent('download');
+  await page.getByRole('button', { name:'Exportar PDF' }).click();
+  const pdf = await exported;
+  await pdf.saveAs(info.outputPath('A3-estilo.pdf'));
+  const parsed = await PDFDocument.load(await readFile(await pdf.path()));
+  expect(parsed.getPageCount()).toBe(1);
+  expect(parsed.getPage(0).getWidth()).toBeCloseTo(297*72/25.4,2);
+  expect(parsed.getPage(0).getHeight()).toBeCloseTo(420*72/25.4,2);
 });

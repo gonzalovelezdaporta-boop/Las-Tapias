@@ -1,6 +1,6 @@
 import proj4 from 'proj4';
 
-export const PAGE = { w: 420, h: 297 };
+export const PAGE = { w: 297, h: 420 };
 export const DEFAULT_BOX = [291700, 6431500, 311700, 6469050];
 const LOCAL_BOX = [291980, 6453900, 311460, 6468390];
 export const CATALOG_VERSION = 'KMZ 2026-12-03';
@@ -32,6 +32,9 @@ export const CATEGORY_SYMBOL = {
 };
 export const PALETTES = {
   yilan: { name: 'Serrana ilustrada', land: '#fcfdf7', green: '#40996f', water: '#85d1e8', surface: '#85d1e8', road: '#fffdf1', boundary: '#8a9278', canopy: '#309c8c' },
+  claro: { name: 'Claro', land: '#fffdf7', green: '#a2b498', water: '#68aec6', surface: '#bfe0e9', road: '#ffffff', boundary: '#b1aa91' },
+  minimo: { name: 'Minimalista', land: '#f6f5f0', green: '#a2aca2', water: '#769dae', surface: '#d2e3e7', road: '#ffffff', boundary: '#a29d94' },
+  topo: { name: 'Topográfico', land: '#f0e8d2', green: '#91764a', water: '#579cb6', surface: '#a6cfd5', road: '#fffbde', boundary: '#8a7a61' },
   serrana: { name: 'Serrana', land: '#edf2d9', green: '#779974', water: '#63b7cd', surface: '#a4dce6', road: '#fff8e0', boundary: '#8e8c76' },
   fresca: { name: 'Verde y agua', land: '#e1efe4', green: '#5e9784', water: '#4e9db7', surface: '#a8d8e7', road: '#fffdf0', boundary: '#748873' },
   papel: { name: 'Tinta cálida', land: '#f1e7ce', green: '#a48b6d', water: '#7297a7', surface: '#aed3d7', road: '#fff9e8', boundary: '#8f786b' },
@@ -85,7 +88,8 @@ export function feature(geometry, properties, style = {}) {
 export function walk(layers, fn, inherited = {}) {
   for (const l of layers) {
     const state = { visible: inherited.visible !== false && l.visible, locked: inherited.locked || l.locked,
-      style: { ...inherited.style, ...l.style }, base: inherited.base || l.base };
+      style: { ...inherited.style, ...l.style }, base: inherited.base || l.base,
+      archived: inherited.archived || l.archived, external: inherited.external || l.external };
     fn(l, state);
     walk(l.children, fn, state);
   }
@@ -130,7 +134,7 @@ function legacyArchive(tourism, original) {
       names.set(key, (names.get(key) ?? 0) + 1);
     }
   });
-  const archive = layer('Archivo · catálogo anterior', { visible: false, locked: true, children: [] });
+  const archive = layer('Archivo · catálogo anterior', { visible: false, locked: true, archived: true, children: [] });
   for (const item of original.features) {
     const p = item.properties;
     const key = JSON.stringify([p.category, p.name, item.geometry.type]);
@@ -169,21 +173,56 @@ export function makeProject(tourism, base, original, report) {
     layers: [layer('Mapa base', { base: true, locked: true, children: background }),
       legacyArchive(tourism, original), tourism],
     view: [...LOCAL_BOX],
-    sheet: { margin: 10, folds: true, guides: true, palette: 'yilan',
+    sheet: {
+      orientation: 'portrait', margin: 10, folds: true, guides: true, palette: 'yilan',
+      symbolScale: 1, numberSize: 2.55, numberGap: 0.85,
       boxes: [
-        box('title', 13, 10, 394, 18, { text: 'Las Tapias', fontSize: 14, bold: true, font: 'Liberation Serif', color: '#126f78' }),
-        box('text', 14, 29, 393, 10, { text: 'PLANO TURÍSTICO  /  TRASLASIERRA, CÓRDOBA', fontSize: 3.7, color: '#147897' }),
-        box('map', 13, 44, 275, 232, { bounds: [...LOCAL_BOX] }),
-        box('legend', 300, 44, 107, 80, { title: 'Referencias', legendOrder: [], legendNames: {}, fontSize: 3.6, color: '#126f78' }),
-        box('text', 301, 129, 106, 8, { text: 'CONTEXTO REGIONAL', fontSize: 3.4, bold: true }),
-        box('map', 300, 140, 107, 136, { bounds: [...DEFAULT_BOX] }),
-        box('north', 18, 50, 14, 21),
-        box('scale', 20, 263, 69, 10),
-        box('text', 14, 281, 393, 6, { text: 'KMZ My Maps · 03/12/2026 · © colaboradores de OpenStreetMap (ODbL) · relieve a partir de HGT', fontSize: 2.55, color: '#536b61' }),
+        box('title', 10, 10, 275, 18, { text: 'Las Tapias', fontSize: 14, bold: true, color: '#126f78' }),
+        box('text', 11, 30, 275, 9, { text: 'PLANO TURÍSTICO  /  TRASLASIERRA, CÓRDOBA', fontSize: 3.5, color: '#147897' }),
+        box('map', 10, 44, 184, 356, { bounds: [...DEFAULT_BOX] }),
+        box('legend', 200, 44, 87, 356, { title: 'Referencias', legendOrder: [], legendNames: {},
+          fontSize: 3.1, lineHeight: 1.22, entryGap: 0.65, color: '#126f78' }),
+        box('north', 14, 49, 12, 17),
+        box('scale', 15, 386, 68, 10),
+        box('text', 10, 404, 277, 7, { text: 'KMZ My Maps · 03/12/2026 · © colaboradores de OpenStreetMap (ODbL) · relieve HGT', fontSize: 2.35 }),
       ],
     },
   };
 }
+export const isTouristPoint = (f) => ['Point', 'MultiPoint'].includes(f.geometry.type);
+
+export function assignNumbers(layers) {
+  let number = 0;
+  const groups = layers.map((root) => {
+    const pending = [];
+    walk([root], (l, state) => {
+      if (state.base || state.archived) return;
+      for (const f of l.features.filter(isTouristPoint)) {
+        if (Number.isInteger(f.number) && f.number > 0) number = Math.max(number, f.number);
+        else pending.push(f);
+      }
+    });
+    return pending.sort((a, b) => (a.importIndex ?? Infinity) - (b.importIndex ?? Infinity));
+  });
+  for (const pending of groups) for (const f of pending) f.number = ++number;
+}
+
+export function prepareProject(project) {
+  if (project.sheet.orientation !== 'portrait') {
+    const sx = PAGE.w / 420;
+    const sy = PAGE.h / 297;
+    for (const b of project.sheet.boxes) {
+      b.x *= sx;
+      b.w *= sx;
+      b.y *= sy;
+      b.h *= sy;
+    }
+    project.sheet.orientation = 'portrait';
+  }
+  assignNumbers(project.layers);
+  return project;
+}
+
 export function box(type, x, y, w, h, options = {}) {
   return { id: id(), type, x, y, w, h, color: '#24453a', fontSize: 5,
     text: '', fill: '#ffffff', opacity: 1, ...options };

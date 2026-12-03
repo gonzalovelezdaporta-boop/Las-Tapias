@@ -3,10 +3,11 @@ import previousTourism from '../../datos/Las_Tapias_Turismo_Datos.geojson?raw';
 import catalogUrl from '../../TURISMO LAS TAPIAS.kmz?url';
 import {
   CATALOG_VERSION, PAGE, PALETTES, SYMBOLS, box, checkProject, extent, findFeature, findLayer, geometryCoordinates,
-  layer, makeProject, savedProject, toMap, toWgs, walk,
+  layer, makeProject, prepareProject, savedProject, toMap, toWgs, walk,
 } from './model.js';
 import { importMapFile, imageAsset } from './import.js';
-import { drawMap, invalidateGeometry, legendLayers, renderSheet, svg } from './drawing.js';
+import { applyPalette, loadBasemap } from './basemap.js';
+import { drawMap, invalidateGeometry, legendLayers, projection, referenceLayout, renderSheet, svg } from './drawing.js';
 
 import glyph0 from 'lucide/icons/map.svg?raw';
 import glyph1 from 'lucide/icons/folder-open.svg?raw';
@@ -76,6 +77,7 @@ app.innerHTML = `
         ${button('mode-map','Mapa','map','tab')}
         ${button('mode-sheet','Lámina A3','panel-top','tab')}
       </div><div id="context-actions"></div></div>
+      <div id="sheet-warning" class="sheet-warning" role="alert" hidden></div>
       <div id="stage" class="stage"></div>
       <div class="canvas-foot"><span id="status" role="status" aria-live="polite"></span>
         <span id="coords"></span></div>
@@ -130,6 +132,7 @@ function undo(direction) {
 }
 function setMode(mode) {
   state.mode = mode;
+  state.frameEditing = null;
   render();
 }
 function reportDialog(title, html) {
@@ -173,6 +176,7 @@ function selectFeature(f) {
 }
 function selectBox(key) {
   state.selected = { box: key };
+  state.frameEditing = null;
   render();
 }
 function isSelectedLayer(l) {
@@ -196,6 +200,7 @@ function renderLayers() {
       row.className = 'layer-row' + (isSelectedLayer(l) ? ' selected' : '') +
         (inheritedHide || !l.visible ? ' muted' : '');
       row.style.setProperty('--depth', depth);
+      row.dataset.layerId = l.id;
       const open = state.expanded.has(l.id);
       const lock = inheritedLock || l.locked;
       row.innerHTML = '<button class="tiny expander" aria-label="' + (open ? 'Contraer' : 'Expandir') +
@@ -211,7 +216,39 @@ function renderLayers() {
         if (open) state.expanded.delete(l.id); else state.expanded.add(l.id);
         renderLayers();
       };
-      row.querySelector('.layer-name').onclick = () => selectLayer(l);
+      const name = row.querySelector('.layer-name');
+      name.onclick = () => selectLayer(l);
+      name.draggable = true;
+      name.ondragstart = (event) => {
+        state.dragLayer = l.id;
+        event.dataTransfer.setData('text/plain',l.id);
+        event.dataTransfer.effectAllowed = 'move';
+      };
+      const canDrop = () => state.dragLayer !== l.id &&
+        findLayer(project().layers,state.dragLayer)?.siblings === layers;
+      const side = (event) => event.clientY < row.getBoundingClientRect().top + row.offsetHeight/2 ? 'above' : 'below';
+      row.ondragover = (event) => {
+        if (!canDrop()) return;
+        event.preventDefault();
+        event.dataTransfer.dropEffect = 'move';
+        row.dataset.drop = side(event);
+      };
+      row.ondragleave = () => delete row.dataset.drop;
+      row.ondrop = (event) => {
+        if (!canDrop()) return;
+        event.preventDefault();
+        const source = findLayer(project().layers, state.dragLayer);
+        const above = side(event) === 'above';
+        state.dragLayer = null;
+        edit(() => {
+          layers.splice(source.index,1);
+          layers.splice(layers.indexOf(l)+(above ? 1 : 0),0,source.layer);
+        }, 'Orden de capas actualizado');
+      };
+      name.ondragend = () => {
+        state.dragLayer = null;
+        list.querySelectorAll('[data-drop]').forEach((target) => delete target.dataset.drop);
+      };
       row.querySelector('.visibility').onclick = () => edit(() => { l.visible = !l.visible; });
       row.querySelector('.locking').onclick = () => edit(() => { l.locked = !l.locked; });
       list.append(row);
@@ -220,7 +257,7 @@ function renderLayers() {
   }
   makeTree(project().layers);
   const extra = $('layer-extra');
-  extra.innerHTML = '<span>De abajo hacia arriba</span><div>' +
+  extra.innerHTML = '<span>Superior = al frente</span><div>' +
     button('layer-up', 'Subir capa', 'move-up', 'square quiet', true) +
     button('layer-down', 'Bajar capa', 'move-down', 'square quiet', true) + '</div>';
   const current = currentLayer();
@@ -261,7 +298,6 @@ function field(key, text, type, value, options = {}) {
     '</span><input data-field="' + key + '" type="' + type + '" value="' + escape(value) + '" ' + attrs + '></label>';
 }
 const qty = (key, text, value, min, max, step = .1) => field(key, text, 'number', value, { min, max, step });
-const fonts = { 'Liberation Sans': 'Sans serif', 'Liberation Serif': 'Serif' };
 const pair = (...fields) => '<div class="field-pair">' + fields.join('') + '</div>';
 const section = (title, body) => '<section class="prop-section"><h3>' + escape(title) + '</h3>' + body + '</section>';
 function bindFields(panel, fn) {
@@ -281,15 +317,14 @@ function styleControls(style) {
       field('style.fill','Relleno','color',style.fill || '#a7ccb2')) +
     pair(qty('style.width','Grosor (pt)',style.width ?? 1.25,0,24),
       qty('style.opacity','Opacidad',style.opacity ?? 1,0,1,.05)) +
-    pair(qty('style.fillOpacity','Opacidad del relleno',style.fillOpacity ?? 0.65,0,1,.05),
-      qty('style.size','Radio (mm)',style.size ?? 2.15,.35,25)) +
+    qty('style.fillOpacity','Opacidad del relleno',style.fillOpacity ?? 0.65,0,1,.05) +
+    sizeInput('feature-size','Radio de símbolo (mm)',style.size ?? 2.15,.35,25,.05) +
     field('style.symbol','Símbolo','select',style.symbol || 'pin',SYMBOLS) +
     field('style.dash','Línea discontinua','checkbox',style.dash) +
     field('style.tintIcon','Teñir SVG personalizado','checkbox',style.tintIcon) +
     '<button id="custom-icon" class="btn full">' + icon('plus') + 'Importar símbolo SVG</button>') +
     section('Etiquetas',
       field('style.labels','Mostrar nombre','checkbox',style.labels) +
-      field('style.font','Tipografía','select',style.font || 'Liberation Sans',fonts) +
       pair(qty('style.labelSize','Tamaño (mm)',style.labelSize ?? 2.7,.8,25),
         qty('style.priority','Prioridad',style.priority ?? 0,-100,100,1)) +
       pair(qty('style.labelX','Desplazamiento X',style.labelX ?? 2.1,-500,500),
@@ -297,29 +332,103 @@ function styleControls(style) {
       pair(field('style.labelColor','Color de texto','color',style.labelColor || '#24453a'),
         field('style.bold','Negrita','checkbox',style.bold)));
 }
-function paletteField() {
-  return field('palette', 'Paleta del mapa', 'select', project().sheet.palette,
-    Object.fromEntries(Object.entries(PALETTES).map(([key, p]) => [key, p.name])));
+const paletteButton = () => '<button class="btn full" id="pick-basemap">Elegir mapa base</button>';
+function sizeInput(key,label,value,min,max,step) {
+  return '<div class="size-input"><label for="' + key + '">' + label +
+    '</label><div><input type="range" aria-label="' + label + ' deslizante" id="' + key + '-range" min="' +
+    min + '" max="' + max + '" step="' + step + '" value="' + value + '">' +
+    '<input type="number" id="' + key + '" min="' + min + '" max="' + max + '" step="any" value="' +
+    value + '"></div></div>';
 }
-function applyPalette(name) {
-  project().sheet.palette = name;
-  const p = PALETTES[name];
-  walk(project().layers, (l) => {
-    if (l.key === 'agua_superficies') Object.assign(l.style, { color: p.water, fill: p.surface });
-    else if (l.key === 'hidrografia') l.style.color = p.water;
-    else if (l.key === 'limites') l.style.color = p.boundary;
-    else if (l.key === 'relieve') l.style.color = p.green;
-    else if (l.key === 'textura_monte') l.style.color = p.canopy ?? p.green;
-    else if (l.key === 'bandas_relieve') {
-      for (const f of l.features) {
-        const mix = Math.max(0,Math.min(.7, (f.properties.elev_m-460)/840));
-        const hex = (value, i) => parseInt(value.slice(i,i+2),16);
-        f.style.fill = '#' + [1,3,5].map((i) =>
-          Math.round(hex(p.land,i) * (1-mix) + hex(p.green,i) * mix).toString(16).padStart(2,'0')).join('');
-      }
+function bindSize(key,apply) {
+  const input = $(key);
+  const range = $(key + '-range');
+  if (!input || !range) return;
+  let before;
+  const live = (source,other) => {
+    const n = source.valueAsNumber;
+    if (!Number.isFinite(n) || n < +source.min || n > +source.max) return;
+    before ??= copy(project());
+    other.value = n;
+    apply(n);
+    nextDraw();
+  };
+  const finish = () => {
+    if (!before) return;
+    keepHistory(before);
+    before = null;
+    $('undo').disabled = false;
+    $('redo').disabled = true;
+  };
+  input.oninput = () => live(input,range);
+  range.oninput = () => live(range,input);
+  input.onchange = range.onchange = finish;
+}
+function globalSymbols() {
+  const sheet = project().sheet;
+  return section('Símbolos y números',
+    sizeInput('all-symbols','Escala global de los íconos',sheet.symbolScale ?? 1,.2,3,.05) +
+    pair(qty('numberSize','Número (mm)',sheet.numberSize ?? 2.55,1,12,.05),
+      qty('numberGap','Separación (mm)',sheet.numberGap ?? .85,0,10,.05)));
+}
+function bindGlobal() {
+  bindSize('all-symbols',(n) => { project().sheet.symbolScale = n; });
+  if ($('pick-basemap')) $('pick-basemap').onclick = basemapDialog;
+}
+function basemapDialog() {
+  const keys = ['yilan','claro','minimo','topo','fresca','papel'];
+  reportDialog('Mapas base', '<div class="map-picker"><div class="map-presets">' +
+    keys.map((key) => '<button class="map-preset" data-preset="' + key + '" aria-pressed="' +
+      String(project().sheet.baseMode !== 'external' && project().sheet.palette === key) +
+      '"><div class="preset-preview"></div><strong>' + PALETTES[key].name +
+      '</strong><small>OpenStreetMap · relieve local</small></button>').join('') +
+    '</div><form id="custom-base"><h3>Estilo propio</h3><p class="hint">Styling Wizard sobre la base local o MapLibre v8 con fondo y capas GeoJSON.</p>' +
+    '<label class="field"><span>URL HTTPS del estilo</span><input type="url" id="style-url" placeholder="https://…"></label>' +
+    '<label class="field"><span>Archivo de estilo JSON</span><input type="file" id="style-file" accept=".json,application/json"></label>' +
+    '<p id="style-error" role="alert"></p><button class="btn primary">Validar y aplicar</button>' +
+    (project().layers.some((l) => l.external) ? ' <button id="restore-base" class="btn" type="button">Usar estilo importado</button>' : '') +
+    '</form></div>');
+  const sample = copy(project());
+  sample.layers = sample.layers.filter((l) => l.base && !l.external);
+  const bounds = [298400,6459450,305400,6464500];
+  for (const item of $('dialog').querySelectorAll('[data-preset]')) {
+    const key = item.dataset.preset;
+    applyPalette(sample,key);
+    const preview = drawMap(sample,bounds,52,29).group;
+    item.querySelector('.preset-preview').append(svg('svg',{ viewBox:'0 0 52 29','aria-hidden':'true' },[preview]));
+    item.onclick = () => {
+      edit(() => applyPalette(project(),key));
+      $('dialog').close();
+    };
+  }
+  if ($('restore-base')) $('restore-base').onclick = () => {
+    edit(() => { project().sheet.baseMode = 'external'; });
+    $('dialog').close();
+  };
+  $('custom-base').onsubmit = async (event) => {
+    event.preventDefault();
+    const file = $('style-file').files[0];
+    const url = $('style-url').value.trim();
+    const error = $('style-error');
+    if (!file && !url) { error.textContent = 'Elegí un JSON o ingresá una URL HTTPS.'; return; }
+    const submit = event.submitter;
+    submit.disabled = true;
+    error.textContent = '';
+    try {
+      const result = await loadBasemap(file || url,!file,project());
+      edit(() => {
+        project().layers = [result.layer,...project().layers.filter((l) => !l.external)];
+        Object.assign(project().sheet,{ baseMode:'external',externalBackground:result.background,
+          externalAttribution:result.attribution });
+        state.expanded.add(result.layer.id);
+      },result.warning || 'Estilo de mapa base aplicado');
+      $('dialog').close();
+    } catch (e) {
+      error.textContent = e.message;
+    } finally {
+      submit.disabled = false;
     }
-    else if (l.key?.startsWith('vialidad_')) l.style.color = p.road;
-  });
+  };
 }
 function editableVertex(g, index, newValue) {
   const coords = geometryCoordinates(g);
@@ -348,8 +457,9 @@ function renderMapProps(panel) {
   if (!current) {
     panel.innerHTML = '<div class="inspector-intro"><div class="inspector-icon">' + icon('map') +
       '</div><h3>Mapa de Las Tapias</h3><p>Seleccioná una capa o un elemento para editar su representación.</p></div>' +
-      section('Mapa base', paletteField());
-    bindFields(panel, (_, value) => edit(() => applyPalette(value)));
+      section('Mapa base', paletteButton()) + globalSymbols();
+    bindFields(panel, (key,value) => edit(() => { project().sheet[key] = value; }));
+    bindGlobal();
     return;
   }
   const l = current.layer;
@@ -384,7 +494,7 @@ function renderMapProps(panel) {
         field('lat','Latitud','number',xy[1],{min:-89.9,max:89.9,step:'any'})) +
       '<p class="hint">' + (lock ? 'La capa está bloqueada. Desbloqueala para editar la geometría.' :
         'Arrastrá los vértices en el mapa para moverlos.') + '</p>') : '') +
-    (!f ? section('Mapa base', paletteField()) : '');
+    (!f ? section('Mapa base', paletteButton()) + globalSymbols() : '');
   if (lock) for (const key of ['lon','lat']) {
     const input = panel.querySelector('[data-field="' + key + '"]');
     if (input) input.disabled = true;
@@ -396,7 +506,7 @@ function renderMapProps(panel) {
       state.selected.vertex = value - 1;
       renderProps();
     } else edit(() => {
-      if (key === 'palette') applyPalette(value);
+      if (['numberSize','numberGap'].includes(key)) project().sheet[key] = value;
       else if (key.startsWith('style.')) {
         const prop = key.slice(6);
         target.style[prop] = value;
@@ -407,6 +517,14 @@ function renderMapProps(panel) {
       }
       else if (key === 'lon' || key === 'lat') editableVertex(g, index, key === 'lon' ? [value, xy[1]] : [xy[0], value]);
       else target[key] = value;
+    });
+  });
+  bindGlobal();
+  bindSize('feature-size',(value) => {
+    target.style.size = value;
+    if (!f) walk([l], (child) => {
+      if (child !== l) delete child.style.size;
+      for (const item of child.features) delete item.style?.size;
     });
   });
   $('custom-icon').onclick = () => chooseAsset(async (file) => {
@@ -447,45 +565,87 @@ function renderSheetProps(panel) {
   const b = currentBox();
   const sheet = project().sheet;
   if (!b) {
-    panel.innerHTML = '<div class="inspect-title"><span>Una página</span><strong>A3 horizontal</strong></div>' +
-      section('Página', '<p class="hint">420 × 297 mm</p>' +
+    panel.innerHTML = '<div class="inspect-title"><span>Una página</span><strong>A3 vertical</strong></div>' +
+      section('Página', '<p class="hint">297 × 420 mm</p>' +
       qty('margin','Margen (mm)',sheet.margin,0,100,1) +
       field('guides','Guías de margen','checkbox',sheet.guides) +
-      field('folds','Guías de plegado','checkbox',sheet.folds));
+      field('folds','Guías de plegado','checkbox',sheet.folds)) + section('Mapa base',paletteButton()) + globalSymbols();
     bindFields(panel, (key, value) => edit(() => { sheet[key] = value; }));
+    bindGlobal();
     return;
   }
   let content = '';
   if (b.type === 'legend') {
     const entries = legendLayers(project(), { ...b, legendHidden: [] });
+    const layout = referenceLayout(project(),b);
     content = section('Referencias', field('title','Título','text',b.title || 'Referencias') +
-      qty('fontSize','Tamaño (mm)',b.fontSize,1,16) +
-      field('font','Tipografía','select',b.font || 'Liberation Sans',fonts) +
+      '<p class="hint">' + layout.count + ' referencias en el encuadre.</p>' +
+      pair(qty('fontSize','Texto (mm)',b.fontSize,1.8,14,.05),qty('lineHeight','Interlineado',b.lineHeight ?? 1.22,1,3,.01)) +
+      qty('entryGap','Separación (mm)',b.entryGap ?? .65,0,12,.05) +
       '<div class="legend-editor">' + entries.map((l) => '<div>' +
         '<input aria-label="Nombre en leyenda" type="text" data-legend-name="' + l.id + '" value="' +
         escape(b.legendNames?.[l.id] ?? l.name) + '">' + '<button class="tiny" aria-label="Mostrar u ocultar referencia" data-legend-toggle="' +
         l.id + '">' + icon(b.legendHidden?.includes(l.id) ? 'eye-off' : 'eye') + '</button>' +
-        '<button class="tiny" aria-label="Subir referencia" data-legend-up="' + l.id + '">' + icon('move-up') +
-        '</button></div>').join('') + '</div>');
+        '</div>').join('') + '</div>');
   } else if (b.type === 'map') {
-    content = section('Encuadre', '<button class="btn full" id="use-view">Usar encuadre de la vista Mapa</button>' +
-      '<p class="hint">El encuadre se guarda con este marco, en metros UTM.</p>');
+    const [lon,lat] = toWgs(frameCenter(b));
+    content = section('Encuadre en la lámina',
+      field('frameLocked','Bloquear encuadre','checkbox',b.frameLocked) +
+      '<button class="btn full" id="frame-pan" aria-pressed="' + (state.frameEditing === b.id) + '">' +
+      icon('hand') + (state.frameEditing === b.id ? 'Terminar ajuste' : 'Desplazar mapa dentro del marco') + '</button>' +
+      '<div class="field-pair"><button class="btn full" id="frame-in">Acercar</button>' +
+      '<button class="btn full" id="frame-out">Alejar</button></div>' +
+      '<button class="btn full" id="frame-fit">Ajustar a las referencias</button>' +
+      '<button class="btn full" id="use-view">Usar encuadre de la vista Mapa</button>' +
+      pair(qty('centerLon','Centro · longitud',+lon.toFixed(6),-180,180,.000001),
+        qty('centerLat','Centro · latitud',+lat.toFixed(6),-89.9,89.9,.000001)) +
+      '<p class="hint">El marco guarda su propio encuadre. La exportación usa esa vista.</p>');
   } else if (['title','text'].includes(b.type)) {
     content = section('Contenido', field('text','Texto','textarea',b.text) +
-      qty('fontSize','Tamaño (mm)',b.fontSize,1,36) + field('font','Tipografía','select',b.font || 'Liberation Sans',fonts) + field('bold','Negrita','checkbox',b.bold));
+      qty('fontSize','Tamaño (mm)',b.fontSize,1,36) + field('bold','Negrita','checkbox',b.bold));
   } else if (b.type === 'image') {
     content = section('Contenido', '<button class="btn full" id="replace-image">Reemplazar imagen</button>');
   }
   panel.innerHTML = '<div class="inspect-title"><span>Lámina A3</span><strong>' + escape(COMPONENTS[b.type]) +
     '</strong></div>' + section('Posición y tamaño',
-    pair(qty('x','X (mm)',+b.x.toFixed(2),0,420),qty('y','Y (mm)',+b.y.toFixed(2),0,297)) +
-    pair(qty('w','Ancho (mm)',+b.w.toFixed(2),4,420),qty('h','Alto (mm)',+b.h.toFixed(2),4,297))) +
+    pair(qty('x','X (mm)',+b.x.toFixed(2),0,PAGE.w),qty('y','Y (mm)',+b.y.toFixed(2),0,PAGE.h)) +
+    pair(qty('w','Ancho (mm)',+b.w.toFixed(2),4,PAGE.w),qty('h','Alto (mm)',+b.h.toFixed(2),4,PAGE.h))) +
     section('Apariencia', pair(field('color','Color','color',b.color),
       field('fill','Fondo','color',b.fill)) + qty('opacity','Opacidad',b.opacity,0,1,.05)) +
     content + '<div class="prop-section"><button class="btn full" id="box-back">Enviar atrás</button>' +
     '<button class="btn full danger" id="remove-box">Quitar elemento</button></div>';
-  bindFields(panel, (key, value) => edit(() => { b[key] = value; }));
-  if ($('use-view')) $('use-view').onclick = () => edit(() => { b.bounds = [...project().view]; }, 'Encuadre aplicado');
+  bindFields(panel, (key,value) => edit(() => {
+    if (key === 'centerLon' || key === 'centerLat') {
+      const [lon,lat] = toWgs(frameCenter(b));
+      const [x,y] = toMap(key === 'centerLon' ? [value,lat] : [lon,value]);
+      const [cx,cy] = frameCenter(b);
+      b.bounds = shifted(b.bounds || project().view,x-cx,y-cy);
+    } else if (['x','y','w','h'].includes(key)) {
+      const available = { x:PAGE.w-b.w,y:PAGE.h-b.h,w:PAGE.w-b.x,h:PAGE.h-b.y };
+      b[key] = Math.min(value,available[key]);
+    } else {
+      b[key] = value;
+      if (key === 'frameLocked' && value) state.frameEditing = null;
+    }
+  }));
+  if (b.type === 'map') {
+    const setters = {
+      'frame-in': () => frameZoom(b,.8), 'frame-out': () => frameZoom(b,1.25),
+      'frame-fit': () => {
+        const bounds = tourismExtent();
+        if (bounds) edit(() => { b.bounds = padding(bounds); },'Encuadre ajustado a las referencias');
+      },
+      'use-view': () => edit(() => { b.bounds = [...project().view]; },'Encuadre aplicado'),
+      'frame-pan': () => { state.frameEditing = state.frameEditing === b.id ? null : b.id; render(); },
+    };
+    for (const [name,fn] of Object.entries(setters)) {
+      $(name).disabled = Boolean(b.frameLocked);
+      $(name).onclick = fn;
+    }
+    for (const fieldName of ['centerLon','centerLat']) {
+      panel.querySelector('[data-field="' + fieldName + '"]').disabled = Boolean(b.frameLocked);
+    }
+  }
   if ($('replace-image')) $('replace-image').onclick = () => chooseAsset(async (file) => {
     const asset = await imageAsset(file);
     edit(() => { b.asset = asset; });
@@ -504,12 +664,7 @@ function renderSheetProps(panel) {
       ? b.legendHidden.filter((key) => key !== el.dataset.legendToggle)
       : [...(b.legendHidden ?? []), el.dataset.legendToggle];
   });
-  for (const el of panel.querySelectorAll('[data-legend-up]')) el.onclick = () => edit(() => {
-    const order = legendLayers(project(), { ...b, legendHidden: [] }).map((l) => l.id);
-    const i = order.indexOf(el.dataset.legendUp);
-    if (i > 0) [order[i - 1], order[i]] = [order[i], order[i - 1]];
-    b.legendOrder = order;
-  });
+
 }
 function renderProps() {
   if (state.mode === 'map') renderMapProps($('properties'));
@@ -521,9 +676,23 @@ function renderStage() {
   stage.classList.toggle('sheet-stage', state.mode === 'sheet');
   stage.replaceChildren();
   if (state.mode === 'sheet') {
-    stage.append(renderSheet(project(), state.selected.box, true));
+    const sheet = renderSheet(project(),state.selected.box,true);
+    const fit = Math.max(.1,Math.min((stage.clientWidth-36)/PAGE.w,(stage.clientHeight-36)/PAGE.h));
+    sheet.style.width = PAGE.w*fit + 'px';
+    sheet.style.height = PAGE.h*fit + 'px';
+    stage.append(sheet);
+    const warning = $('sheet-warning');
+    const referenceOverflow = sheet.querySelector('[data-reference-overflow]');
+    const unplaced = sheet.querySelector('[data-unplaced-numbers]');
+    warning.hidden = !referenceOverflow && !unplaced;
+    warning.textContent = referenceOverflow
+      ? 'Las referencias exceden el marco. Ajustá su ancho, alto, texto o espaciado para exportar.'
+      : unplaced ? 'El marco no tiene espacio para todos los números. Reducí su tamaño o ampliá el marco.' : '';
+    stage.classList.toggle('frame-editing', Boolean(state.frameEditing));
     return;
   }
+  $('sheet-warning').hidden = true;
+  stage.classList.remove('frame-editing');
   const w = Math.max(stage.clientWidth, 1) / 4;
   const h = Math.max(stage.clientHeight, 1) / 4;
   const { group, tx } = drawMap(project(), project().view, w, h, state.selected, true);
@@ -562,12 +731,33 @@ function render() {
     ? '<select id="new-component" aria-label="Agregar elemento"><option value="">＋ Agregar elemento</option>' +
       Object.entries(COMPONENTS).map(([key,value]) => '<option value="' + key + '">' + value + '</option>').join('') +
       '</select><button class="btn quiet" id="page-settings">Página</button>'
-    : '<span class="view-label">EDICIÓN CARTOGRÁFICA</span>';
+    : '<button class="btn quiet" id="base-toolbar">Mapas base</button>';
+  if ($('base-toolbar')) $('base-toolbar').onclick = basemapDialog;
   if ($('new-component')) $('new-component').onchange = (event) => addComponent(event.target.value);
-  if ($('page-settings')) $('page-settings').onclick = () => { state.selected = {}; render(); };
+  if ($('page-settings')) $('page-settings').onclick = () => { state.selected = {}; state.frameEditing = null; render(); };
   renderLayers();
   renderProps();
   renderStage();
+}
+
+const shifted = ([x1,y1,x2,y2],dx,dy) => [x1+dx,y1+dy,x2+dx,y2+dy];
+function frameCenter(b) {
+  const [x1,y1,x2,y2] = b.bounds || project().view;
+  return [(x1+x2)/2,(y1+y2)/2];
+}
+function frameZoom(b,factor,center = frameCenter(b)) {
+  if (b.frameLocked) return;
+  const [x1,y1,x2,y2] = b.bounds || project().view;
+  const [x,y] = center;
+  if ((x2-x1)*factor < 20 || (x2-x1)*factor > 18000000) return;
+  edit(() => { b.bounds = [x+(x1-x)*factor,y+(y1-y)*factor,x+(x2-x)*factor,y+(y2-y)*factor]; });
+}
+function tourismExtent() {
+  return extent(project().layers.filter((l) => !l.base && !l.archived));
+}
+function padding(bounds) {
+  const pad = Math.max(bounds[2]-bounds[0],bounds[3]-bounds[1],600)*.075+60;
+  return [bounds[0]-pad,bounds[1]-pad,bounds[2]+pad,bounds[3]+pad];
 }
 
 function zoom(factor, center) {
@@ -581,8 +771,7 @@ function zoom(factor, center) {
 function fit(layers = project().layers) {
   const bounds = extent(layers);
   if (!bounds) return;
-  const pad = Math.max(bounds[2]-bounds[0],bounds[3]-bounds[1],600)*.075 + 60;
-  project().view = [bounds[0]-pad,bounds[1]-pad,bounds[2]+pad,bounds[3]+pad];
+  project().view = padding(bounds);
   markChanged();
   renderStage();
 }
@@ -597,7 +786,18 @@ function nextDraw() {
 }
 const stage = $('stage');
 stage.addEventListener('wheel', (event) => {
-  if (state.mode !== 'map' || !project() || !event.target.closest('svg') || event.target.closest('button')) return;
+  if (!project() || !event.target.closest('svg') || event.target.closest('button')) return;
+  if (state.mode === 'sheet') {
+    const b = currentBox();
+    if (b?.id !== state.frameEditing || b.frameLocked || event.target.closest('[data-box]')?.dataset.box !== b.id) return;
+    event.preventDefault();
+    const point = svgPoint(event,stage.querySelector(':scope > svg'));
+    if (point) {
+      const tx = projection(b.bounds || project().view,b.w,b.h);
+      frameZoom(b,event.deltaY<0 ? .89 : 1.12,tx.inverse([point.x-b.x,point.y-b.y]));
+    }
+    return;
+  }
   event.preventDefault();
   const point = svgPoint(event, stage.querySelector(':scope > svg'));
   if (point) zoom(event.deltaY < 0 ? .88 : 1.14, state.stageView.tx.inverse([point.x,point.y]));
@@ -612,14 +812,21 @@ stage.addEventListener('pointerdown', (event) => {
     const target = event.target.closest('[data-box]');
     if (!target) {
       state.selected = {};
+      state.frameEditing = null;
       render();
       return;
     }
     const id = target.dataset.box;
     state.selected = { box: id };
     const b = currentBox();
-    state.drag = { kind: event.target.hasAttribute('data-resize') ? 'resize' : 'box',
-      id, before, point, start: { x: b.x, y: b.y, w: b.w, h: b.h } };
+    if (b.type === 'map' && state.frameEditing === b.id && !b.frameLocked && !event.target.hasAttribute('data-resize')) {
+      const bounds = [...(b.bounds || project().view)];
+      state.drag = { kind:'sheet-pan',before,point,bounds,scale:projection(bounds,b.w,b.h).scale };
+    } else {
+      state.frameEditing = null;
+      state.drag = { kind: event.target.hasAttribute('data-resize') ? 'resize' : 'box',
+        id, before, point, start: { x:b.x,y:b.y,w:b.w,h:b.h } };
+    }
   } else {
     const el = event.target.closest('[data-feature]');
     const f = el && findFeature(project().layers, el.dataset.feature);
@@ -659,6 +866,8 @@ stage.addEventListener('pointermove', (event) => {
   if (d.kind === 'pan') {
     const [x1,y1,x2,y2] = d.view;
     project().view = [x1-dx/d.scale,y1+dy/d.scale,x2-dx/d.scale,y2+dy/d.scale];
+  } else if (d.kind === 'sheet-pan') {
+    currentBox().bounds = shifted(d.bounds,-dx/d.scale,dy/d.scale);
   } else if (d.kind === 'box' || d.kind === 'resize') {
     const b = currentBox();
     if (d.kind === 'box') {
@@ -736,6 +945,7 @@ $('files').onchange = async (event) => {
           project().layers.push(root);
           state.expanded.add(root.id);
         }
+        prepareProject(project());
       });
       if (roots.length && !restored) fit(roots);
     }
@@ -836,7 +1046,7 @@ async function loadCatalog() {
     type: 'application/vnd.google-earth.kmz',
   });
   const { root, report } = await importMapFile(archive);
-  return makeProject(root, await base.json(), JSON.parse(previousTourism), report);
+  return prepareProject(makeProject(root, await base.json(), JSON.parse(previousTourism), report));
 }
 
 function expandCatalog() {
@@ -875,7 +1085,7 @@ async function start() {
   try {
     const saved = await savedProject().catch(() => null);
     const recovered = checkProject(saved);
-    state.project = recovered ? saved : await loadCatalog();
+    state.project = recovered ? prepareProject(saved) : await loadCatalog();
     expandCatalog();
     state.selected = {};
     render();
